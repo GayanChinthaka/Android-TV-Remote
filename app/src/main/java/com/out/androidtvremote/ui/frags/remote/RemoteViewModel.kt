@@ -521,21 +521,6 @@ class RemoteViewModel(application: Application) : AndroidViewModel(application),
 
     fun getAndroidVTV(): AndroidRemoteTv? = app.androidRemoteTv
 
-    fun mapAppToUrl(appName: String): String? {
-        return when (appName) {
-            "Netflix" -> "https://www.netflix.com/title.*"
-            "YouTube" -> "https://www.youtube.com"
-            "Prime Video" -> "https://www.primevideo.com/"
-            "Hotstar" -> "https://www.hotstar.com/"
-            "Spotify" -> "https://open.spotify.com/"
-            "YouTube Music" -> "https://music.youtube.com/"
-            "Apple TV" -> "https://tv.apple.com/"
-            "HBO Max" -> "https://www.hbomax.com/"
-            "Hulu" -> "https://hulu.com"
-            else -> null
-        }
-    }
-
     fun observeRealVolumeFromTv() {
         // Wire the normal ongoing listener 
         getAndroidVTV()?.setVolumeChangedCallback { level, _, muted ->

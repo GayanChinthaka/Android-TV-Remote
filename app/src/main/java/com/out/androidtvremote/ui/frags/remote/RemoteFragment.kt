@@ -49,6 +49,7 @@ import kotlin.compareTo
 import kotlin.math.abs
 import androidx.core.graphics.toColorInt
 import com.out.androidtvremote.utils.Constant
+import com.out.androidtvremote.utils.CustomQuickApp
 import com.out.androidtvremote.utils.QuickAccessApps
 
 
@@ -549,38 +550,60 @@ class RemoteFragment : Fragment(), View.OnClickListener {
 
     private fun setupAppChips() {
         val prefs = PreferenceManager.getDefaultSharedPreferences(requireContext())
-        val order = QuickAccessApps.parseOrder(prefs.getString(QuickAccessApps.PREF_ORDER, null))
-        val enabled = prefs.getStringSet(QuickAccessApps.PREF_ENABLED, null)
-            ?: QuickAccessApps.defaultEnabled()
+        val apps = QuickAccessApps.getApps(prefs)
 
-        val apps = order.filter { enabled.contains(it) }
         binding.appsContainer.removeAllViews()
 
         if (apps.isEmpty()) {
-            binding.appsContainer.visibility = View.GONE
-            return
-        } else {
-            binding.appsContainer.visibility = View.VISIBLE
-        }
-
-        apps.forEach { appName ->
-            val chip = Chip(requireContext()).apply {
-                text = appName
+            val addChip = Chip(requireContext()).apply {
+                text = "+ Add Quick App (Max 3)"
                 isClickable = true
                 isCheckable = false
 
-                chipBackgroundColor =
-                    context.getColorStateList(R.color.chip_background_selector)
-                setTextColor(context.getColor(R.color.chip_text_color))
-
+                chipBackgroundColor = context.getColorStateList(R.color.chip_background_selector)
+                setTextColor(context.getColor(R.color.md_theme_primary))
                 chipStrokeWidth = 1f.dpToPx()
-                chipStrokeColor =
-                    context.getColorStateList(R.color.chip_stroke_selector)
-
+                chipStrokeColor = android.content.res.ColorStateList.valueOf(context.getColor(R.color.md_theme_primary))
                 chipCornerRadius = 20f.dpToPx()
                 textSize = 12f
+                chipStartPadding = 12f.dpToPx()
+                chipEndPadding = 12f.dpToPx()
+                textStartPadding = 6f.dpToPx()
+                textEndPadding = 6f.dpToPx()
 
-                // Material-recommended padding
+                setOnClickListener {
+                    performHaptic(it)
+                    QuickAccessApps.showAddAppDialog(
+                        context = requireContext(),
+                        prefs = prefs,
+                        onSendTestLink = { link ->
+                            if (remoteViewModel.hasRemote()) {
+                                remoteViewModel.sendAppLink(link)
+                            }
+                        },
+                        onSaved = { setupAppChips() }
+                    )
+                }
+            }
+            binding.appsContainer.addView(addChip)
+            binding.appsContainer.visibility = View.VISIBLE
+            return
+        }
+
+        binding.appsContainer.visibility = View.VISIBLE
+
+        apps.forEach { app ->
+            val chip = Chip(requireContext()).apply {
+                text = app.name
+                isClickable = true
+                isCheckable = false
+
+                chipBackgroundColor = context.getColorStateList(R.color.chip_background_selector)
+                setTextColor(context.getColor(R.color.chip_text_color))
+                chipStrokeWidth = 1f.dpToPx()
+                chipStrokeColor = context.getColorStateList(R.color.chip_stroke_selector)
+                chipCornerRadius = 20f.dpToPx()
+                textSize = 12f
                 chipStartPadding = 12f.dpToPx()
                 chipEndPadding = 12f.dpToPx()
                 textStartPadding = 6f.dpToPx()
@@ -590,33 +613,84 @@ class RemoteFragment : Fragment(), View.OnClickListener {
                 ellipsize = TextUtils.TruncateAt.END
                 setOnClickListener {
                     performHaptic(it)
-                    launchApp(appName)
+                    launchCustomApp(app)
+                }
+                setOnLongClickListener {
+                    performHaptic(it)
+                    showAppOptionsDialog(app)
+                    true
                 }
             }
-
             binding.appsContainer.addView(chip)
+        }
+
+        // If fewer than 3 apps, show "+ Add"
+        if (apps.size < QuickAccessApps.MAX_APPS) {
+            val addChip = Chip(requireContext()).apply {
+                text = "+ Add"
+                isClickable = true
+                isCheckable = false
+
+                chipBackgroundColor = context.getColorStateList(R.color.chip_background_selector)
+                setTextColor(context.getColor(R.color.md_theme_primary))
+                chipStrokeWidth = 1f.dpToPx()
+                chipStrokeColor = android.content.res.ColorStateList.valueOf(context.getColor(R.color.md_theme_primary))
+                chipCornerRadius = 20f.dpToPx()
+                textSize = 12f
+                chipStartPadding = 10f.dpToPx()
+                chipEndPadding = 10f.dpToPx()
+                textStartPadding = 4f.dpToPx()
+                textEndPadding = 4f.dpToPx()
+
+                setOnClickListener {
+                    performHaptic(it)
+                    QuickAccessApps.showAddAppDialog(
+                        context = requireContext(),
+                        prefs = prefs,
+                        onSendTestLink = { link ->
+                            if (remoteViewModel.hasRemote()) {
+                                remoteViewModel.sendAppLink(link)
+                            }
+                        },
+                        onSaved = { setupAppChips() }
+                    )
+                }
+            }
+            binding.appsContainer.addView(addChip)
         }
     }
 
+    private fun showAppOptionsDialog(app: CustomQuickApp) {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(requireContext())
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(app.name)
+            .setMessage("Launch on TV or remove from quick access?")
+            .setPositiveButton("Launch") { _, _ -> launchCustomApp(app) }
+            .setNegativeButton("Delete") { _, _ ->
+                QuickAccessApps.deleteApp(prefs, app.id)
+                setupAppChips()
+                Toast.makeText(requireContext(), "Removed '${app.name}'", Toast.LENGTH_SHORT).show()
+            }
+            .setNeutralButton("Cancel", null)
+            .show()
+    }
 
     private fun Float.dpToPx(): Float =
         this * resources.displayMetrics.density
 
-
-    private fun launchApp(appName: String) {
+    private fun launchCustomApp(app: CustomQuickApp) {
         if (!remoteViewModel.hasRemote()) {
             openSearchActivity()
             return
         }
 
-        val appUrl = remoteViewModel.mapAppToUrl(appName) ?: return
-
-        Log.d(TAG, "Launching app: $appUrl")
+        val launchUrl = app.getLaunchUrl()
+        Log.d(TAG, "Launching custom app: ${app.name} -> $launchUrl")
         viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
             try {
-                remoteViewModel.sendAppLink(appUrl)
+                remoteViewModel.sendAppLink(launchUrl)
             } catch (e: Exception) {
-                Log.e(TAG, "Error launching app: $appName", e)
+                Log.e(TAG, "Error launching app: ${app.name}", e)
             }
         }
     }
