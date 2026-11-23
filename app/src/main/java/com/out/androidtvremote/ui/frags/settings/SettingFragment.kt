@@ -210,8 +210,12 @@ https://play.google.com/store/apps/details?id=${BuildConfig.APPLICATION_ID}
             items = currentApps,
             onTest = { customApp ->
                 if (app.androidRemoteTv != null) {
-                    app.androidRemoteTv?.sendAppLink(customApp.getLaunchUrl())
-                    android.widget.Toast.makeText(requireContext(), "Testing on TV: ${customApp.name}", android.widget.Toast.LENGTH_SHORT).show()
+                    try {
+                        app.androidRemoteTv?.sendAppLink(customApp.getLaunchUrl())
+                        android.widget.Toast.makeText(requireContext(), "Testing on TV: ${customApp.name}", android.widget.Toast.LENGTH_SHORT).show()
+                    } catch (e: Exception) {
+                        android.widget.Toast.makeText(requireContext(), "Test error: ${e.message}", android.widget.Toast.LENGTH_SHORT).show()
+                    }
                 } else {
                     android.widget.Toast.makeText(requireContext(), "TV not connected. Connect TV to test.", android.widget.Toast.LENGTH_SHORT).show()
                 }
@@ -230,7 +234,17 @@ https://play.google.com/store/apps/details?id=${BuildConfig.APPLICATION_ID}
                 context = requireContext(),
                 prefs = prefs,
                 onSendTestLink = { link ->
-                    app.androidRemoteTv?.sendAppLink(link)
+                    if (app.androidRemoteTv != null) {
+                        try {
+                            app.androidRemoteTv?.sendAppLink(link)
+                        } catch (e: Exception) {
+                            android.util.Log.e("SettingFragment", "Test error: ${e.message}")
+                        }
+                    } else {
+                        context?.let { ctx ->
+                            android.widget.Toast.makeText(ctx, "TV not connected. Connect TV to test.", android.widget.Toast.LENGTH_SHORT).show()
+                        }
+                    }
                 },
                 onSaved = {
                     refreshList()

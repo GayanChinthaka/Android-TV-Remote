@@ -2,16 +2,12 @@ package com.out.androidtvremote.utils
 
 import android.content.Context
 import android.content.SharedPreferences
-import android.text.TextUtils
 import android.view.LayoutInflater
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
-import com.google.android.material.chip.Chip
-import com.google.android.material.chip.ChipGroup
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
-import com.google.android.material.button.MaterialButton
 import com.out.androidtvremote.R
 import org.json.JSONArray
 import org.json.JSONObject
@@ -26,11 +22,7 @@ data class CustomQuickApp(
     fun getLaunchUrl(): String {
         val trimmed = link.trim()
         return when {
-            trimmed.startsWith("http://", ignoreCase = true) ||
-            trimmed.startsWith("https://", ignoreCase = true) ||
-            trimmed.startsWith("market://", ignoreCase = true) ||
-            trimmed.startsWith("android-app://", ignoreCase = true) -> trimmed
-            // Standard package name (e.g. com.google.android.youtube.tv)
+            trimmed.contains("://") -> trimmed
             isValidPackageName(trimmed) -> "market://launch?id=$trimmed"
             else -> trimmed
         }
@@ -45,12 +37,7 @@ data class CustomQuickApp(
         fun isValidLinkOrPackage(input: String): Boolean {
             val trimmed = input.trim()
             if (trimmed.isEmpty()) return false
-            if (trimmed.startsWith("http://", ignoreCase = true) ||
-                trimmed.startsWith("https://", ignoreCase = true) ||
-                trimmed.startsWith("market://", ignoreCase = true) ||
-                trimmed.startsWith("android-app://", ignoreCase = true)) {
-                return true
-            }
+            if (trimmed.contains("://")) return true
             return isValidPackageName(trimmed)
         }
     }
@@ -60,19 +47,6 @@ object QuickAccessApps {
     const val PREF_QUICK_ACCESS = "quick_access_apps"
     const val PREF_CUSTOM_APPS_JSON = "custom_quick_apps_json"
     const val MAX_APPS = 3
-
-    // Preset suggestions for convenience (User can still enter ANY custom package/link)
-    val PRESET_SUGGESTIONS: List<Pair<String, String>> = listOf(
-        "SmartTube" to "com.teamsmart.videomanager.tv",
-        "YouTube" to "com.google.android.youtube.tv",
-        "Netflix" to "com.netflix.ninja",
-        "Prime Video" to "com.amazon.amazonvideo.livingroom",
-        "Spotify" to "com.spotify.tv.android",
-        "Disney+" to "com.disney.disneyplus",
-        "VLC" to "org.videolan.vlc",
-        "Plex" to "com.plexapp.android",
-        "Kodi" to "org.xbmc.kodi"
-    )
 
     fun getApps(prefs: SharedPreferences): List<CustomQuickApp> {
         val jsonStr = prefs.getString(PREF_CUSTOM_APPS_JSON, null) ?: return emptyList()
@@ -140,7 +114,6 @@ object QuickAccessApps {
         val etName = dialogView.findViewById<TextInputEditText>(R.id.et_app_name)
         val tilLink = dialogView.findViewById<TextInputLayout>(R.id.til_app_link)
         val etLink = dialogView.findViewById<TextInputEditText>(R.id.et_app_link)
-        val chipGroupPresets = dialogView.findViewById<ChipGroup>(R.id.chip_group_presets)
         val btnTest = dialogView.findViewById<MaterialButton>(R.id.btn_test_on_tv)
         val btnCancel = dialogView.findViewById<MaterialButton>(R.id.btn_cancel_add)
         val btnSave = dialogView.findViewById<MaterialButton>(R.id.btn_save_add)
@@ -148,22 +121,6 @@ object QuickAccessApps {
         if (appToEdit != null) {
             etName.setText(appToEdit.name)
             etLink.setText(appToEdit.link)
-        }
-
-        // Populate preset suggestions chips
-        PRESET_SUGGESTIONS.forEach { (presetName, presetPkg) ->
-            val chip = Chip(context).apply {
-                text = presetName
-                isClickable = true
-                isCheckable = false
-                setOnClickListener {
-                    etName.setText(presetName)
-                    etLink.setText(presetPkg)
-                    tilName.error = null
-                    tilLink.error = null
-                }
-            }
-            chipGroupPresets.addView(chip)
         }
 
         val dialog = MaterialAlertDialogBuilder(context)
@@ -180,8 +137,12 @@ object QuickAccessApps {
             tilLink.error = null
             val dummyApp = CustomQuickApp(name = "Test", link = link)
             if (onSendTestLink != null) {
-                onSendTestLink(dummyApp.getLaunchUrl())
-                Toast.makeText(context, "Testing on TV: ${dummyApp.getLaunchUrl()}", Toast.LENGTH_SHORT).show()
+                try {
+                    onSendTestLink(dummyApp.getLaunchUrl())
+                    Toast.makeText(context, "Testing on TV: ${dummyApp.getLaunchUrl()}", Toast.LENGTH_SHORT).show()
+                } catch (e: Exception) {
+                    Toast.makeText(context, "Test failed: ${e.message}", Toast.LENGTH_SHORT).show()
+                }
             } else {
                 Toast.makeText(context, "TV not connected. Connect TV to test.", Toast.LENGTH_SHORT).show()
             }
