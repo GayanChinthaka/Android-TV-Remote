@@ -64,6 +64,7 @@ class RemoteFragment : Fragment(), View.OnClickListener {
 
     private lateinit var sharedPreferences: SharedPreferences
     private var isHapticEnabled = true
+    private var isTouchpadInvertVertical = false
     private val remoteViewModel: RemoteViewModel by viewModels()
 
     private var controlMode = 0
@@ -96,6 +97,8 @@ class RemoteFragment : Fragment(), View.OnClickListener {
         
         // Load preferences
         isHapticEnabled = sharedPreferences.getBoolean("haptic_feedback", true)
+        isTouchpadInvertVertical = sharedPreferences.getBoolean("touchpad_invert_vertical", false)
+        binding.dpad.isHapticEnabled = isHapticEnabled
         defaultLayoutPrefs = sharedPreferences.getString("default_remote_layout", "touchpad") ?: "touchpad"
 
         // Setup the initial layout view correctly
@@ -192,12 +195,12 @@ class RemoteFragment : Fragment(), View.OnClickListener {
                             }
                         } else {
                             // Vertical swipe
-                            if (deltaY > 0) {
-                                // Down swipe
+                            val isSwipeDown = deltaY > 0
+                            val sendDown = if (isTouchpadInvertVertical) !isSwipeDown else isSwipeDown
+                            if (sendDown) {
                                 performHaptic(binding.touchpad)
                                 checkConnectionAndExecute { keyPress(Remotemessage.RemoteKeyCode.KEYCODE_DPAD_DOWN) }
                             } else {
-                                // Up swipe
                                 performHaptic(binding.touchpad)
                                 checkConnectionAndExecute { keyPress(Remotemessage.RemoteKeyCode.KEYCODE_DPAD_UP) }
                             }
@@ -315,12 +318,6 @@ class RemoteFragment : Fragment(), View.OnClickListener {
             performHaptic(it)
             checkConnectionAndExecute { keyPress(Remotemessage.RemoteKeyCode.KEYCODE_HOME) } 
         }
-        binding.btnMute.setOnClickListener {
-            performHaptic(it)
-            checkConnectionAndExecute { remoteViewModel.volumeMute() }
-            isMuted = !isMuted
-            updateMuteButtonState()
-        }
         binding.btnSettings.setOnClickListener { 
             performHaptic(it)
             checkConnectionAndExecute { keyPress(Remotemessage.RemoteKeyCode.KEYCODE_BACK) }
@@ -330,12 +327,6 @@ class RemoteFragment : Fragment(), View.OnClickListener {
         binding.btnApps.setOnClickListener {
             performHaptic(it)
             checkConnectionAndExecute { keyPress(Remotemessage.RemoteKeyCode.KEYCODE_ALL_APPS) }
-        }
-
-        // Keyboard Shortcut Button on Remote Tab
-        binding.btnKeyboard.setOnClickListener {
-            performHaptic(it)
-            binding.modeToggleGroup.check(R.id.toggle_keyboard)
         }
 
         binding.btnVoice.setOnClickListener {
@@ -531,7 +522,6 @@ class RemoteFragment : Fragment(), View.OnClickListener {
         else
             requireContext().getColor(R.color.btn_state_default_grey)
         val colorList = android.content.res.ColorStateList.valueOf(color)
-        binding.btnMute.iconTint = colorList
         binding.btnMediaMute.iconTint = colorList
     }
 

@@ -39,6 +39,7 @@ class DpadView @JvmOverloads constructor(
     }
 
     var listener: DpadListener? = null
+    var isHapticEnabled: Boolean = true
 
     // ── Colors ───────────────────────────────────────────────────────────────
     private var colorSurface = Color.parseColor("#1C1B1F")
@@ -348,7 +349,7 @@ class DpadView @JvmOverloads constructor(
             MotionEvent.ACTION_DOWN -> {
                 pressedZone = zone
                 animatePress(zone, true)
-                if (zone != Zone.NONE) {
+                if (zone != Zone.NONE && isHapticEnabled) {
                     performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                 }
             }

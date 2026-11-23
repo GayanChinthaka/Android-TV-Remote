@@ -9,16 +9,16 @@
     android:background="?attr/colorSurface"
     android:clipToPadding="false"
     android:fillViewport="true"
-    android:overScrollMode="ifContentScrolls">
+    android:overScrollMode="never">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingStart="16dp"
-        android:paddingTop="12dp"
-        android:paddingEnd="16dp"
-        android:paddingBottom="32dp">
+        android:paddingStart="20dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="20dp">
 
         <!-- ══════════════════════════════════════════════════════
              MODE SELECTOR (Material 3 Toggle Group)
@@ -28,7 +28,7 @@
             android:id="@+id/modeToggleGroup"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="16dp"
+            android:layout_marginBottom="10dp"
             android:gravity="center"
             app:checkedButton="@id/toggle_remote"
             app:selectionRequired="true"
@@ -38,55 +38,55 @@
                 android:id="@+id/toggle_remote"
                 style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="0dp"
-                android:layout_height="44dp"
+                android:layout_height="40dp"
                 android:layout_weight="1"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:padding="0dp"
                 android:text="Remote"
-                android:textSize="13sp"
+                android:textSize="12sp"
                 app:icon="@drawable/ic_remote"
                 app:iconGravity="textStart"
-                app:iconPadding="6dp"
-                app:iconSize="18dp" />
+                app:iconPadding="4dp"
+                app:iconSize="16dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/toggle_keyboard"
                 style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="0dp"
-                android:layout_height="44dp"
+                android:layout_height="40dp"
                 android:layout_weight="1"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:padding="0dp"
                 android:text="Keyboard"
-                android:textSize="13sp"
+                android:textSize="12sp"
                 app:icon="@drawable/ic_keyboard"
                 app:iconGravity="textStart"
-                app:iconPadding="6dp"
-                app:iconSize="18dp" />
+                app:iconPadding="4dp"
+                app:iconSize="16dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/toggle_player"
                 style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="0dp"
-                android:layout_height="44dp"
+                android:layout_height="40dp"
                 android:layout_weight="1"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:padding="0dp"
                 android:text="Media"
-                android:textSize="13sp"
+                android:textSize="12sp"
                 app:icon="@drawable/ic_play"
                 app:iconGravity="textStart"
-                app:iconPadding="6dp"
-                app:iconSize="18dp" />
+                app:iconPadding="4dp"
+                app:iconSize="16dp" />
 
         </com.google.android.material.button.MaterialButtonToggleGroup>
 
 
         <!-- ══════════════════════════════════════════════════════
-             MODE 1 — REMOTE (D-PAD, VOLUME & 3x2 NAVIGATION)
+             MODE 1 — REMOTE (D-PAD, VOLUME & NAVIGATION)
              ══════════════════════════════════════════════════════ -->
         <LinearLayout
             android:id="@+id/layout_remote_mode"
@@ -99,7 +99,7 @@
             <HorizontalScrollView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="14dp"
+                android:layout_marginBottom="10dp"
                 android:clipChildren="false"
                 android:clipToPadding="false"
                 android:scrollbars="none">
@@ -118,8 +118,8 @@
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/hero_card"
                 android:layout_width="match_parent"
-                android:layout_height="290dp"
-                android:layout_marginBottom="16dp"
+                android:layout_height="250dp"
+                android:layout_marginBottom="14dp"
                 android:clickable="false"
                 android:focusable="false"
                 app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
@@ -156,7 +156,7 @@
                             android:id="@+id/touchpad"
                             android:layout_width="match_parent"
                             android:layout_height="0dp"
-                            android:layout_marginTop="12dp"
+                            android:layout_marginTop="8dp"
                             android:layout_weight="1"
                             android:clickable="true"
                             android:focusable="true" />
@@ -167,7 +167,7 @@
                         android:id="@+id/dpad"
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
-                        android:layout_margin="12dp"
+                        android:layout_margin="8dp"
                         android:clickable="true"
                         android:focusable="true"
                         android:visibility="visible" />
@@ -175,22 +175,29 @@
                 </FrameLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Controls: Volume Pill + 3x2 Navigation Grid -->
+            <!-- ══════════════════════════════════════════════════════
+                 NAVIGATION & CONTROLS CLUSTER
+                 Left: Vertical Volume Rocker Pill [ + ] / [ - ]
+                 Right:
+                   Row 1: [Back] · [Home] · [Assistant]
+                   Row 2: <empty> · [Apps] · <empty>
+                 ══════════════════════════════════════════════════════ -->
             <LinearLayout
                 android:id="@+id/cl_more_controls"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical">
+                android:layout_marginTop="16dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-                <!-- ─── Volume Rocker Pill ─── -->
+                <!-- ─── Vertical Volume Rocker Pill ─── -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/ll_volume"
                     style="@style/Widget.Material3.CardView.Outlined"
-                    android:layout_width="66dp"
-                    android:layout_height="176dp"
+                    android:layout_width="52dp"
+                    android:layout_height="120dp"
                     app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-                    app:cardCornerRadius="33dp"
+                    app:cardCornerRadius="26dp"
                     app:cardElevation="0dp"
                     app:strokeColor="?attr/colorOutlineVariant"
                     app:strokeWidth="1dp">
@@ -200,10 +207,10 @@
                         android:layout_height="match_parent"
                         android:gravity="center"
                         android:orientation="vertical"
-                        android:paddingHorizontal="6dp"
-                        android:paddingVertical="8dp">
+                        android:paddingHorizontal="4dp"
+                        android:paddingVertical="4dp">
 
-                        <!-- Vol Up -->
+                        <!-- Vol Up [+] -->
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btn_vol_up"
                             style="@style/Widget.Material3.Button.IconButton"
@@ -217,22 +224,25 @@
                             android:insetTop="0dp"
                             android:insetRight="0dp"
                             android:insetBottom="0dp"
+                            android:minHeight="0dp"
+                            android:padding="0dp"
                             app:icon="@drawable/ic_add"
                             app:iconGravity="textStart"
                             app:iconPadding="0dp"
+                            app:iconSize="20dp"
                             app:iconTint="?attr/colorOnSurface" />
 
-                        <!-- Speaker Icon in Middle (No fake numbers!) -->
+                        <!-- Speaker Icon in Middle -->
                         <ImageView
                             android:id="@+id/iv_volume_speaker"
-                            android:layout_width="24dp"
-                            android:layout_height="24dp"
-                            android:layout_marginVertical="6dp"
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
+                            android:layout_marginVertical="2dp"
                             android:contentDescription="Volume"
                             android:src="@drawable/ic_volume"
                             app:tint="?attr/colorOnSurfaceVariant" />
 
-                        <!-- Vol Down -->
+                        <!-- Vol Down [-] -->
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btn_vol_down"
                             style="@style/Widget.Material3.Button.IconButton"
@@ -246,29 +256,30 @@
                             android:insetTop="0dp"
                             android:insetRight="0dp"
                             android:insetBottom="0dp"
+                            android:minHeight="0dp"
+                            android:padding="0dp"
                             app:icon="@drawable/ic_remove"
                             app:iconGravity="textStart"
                             app:iconPadding="0dp"
+                            app:iconSize="20dp"
                             app:iconTint="?attr/colorOnSurface" />
 
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
-                <!-- ─── Navigation Cluster (3x2 Grid) ─── -->
+                <!-- ─── Right Controls: Row 1 (Back, Home, Assistant) & Row 2 (empty, Apps, empty) ─── -->
                 <LinearLayout
-                    android:id="@+id/ll_center_control"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
+                    android:layout_height="120dp"
+                    android:layout_marginStart="20dp"
                     android:layout_weight="1"
-                    android:gravity="center"
                     android:orientation="vertical">
 
-                    <!-- Row 1: Back · Home · Apps (9 dots) -->
+                    <!-- Row 1: Back · Home · Assistant -->
                     <LinearLayout
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center"
+                        android:layout_height="52dp"
+                        android:gravity="center_vertical"
                         android:orientation="horizontal">
 
                         <!-- Back Button -->
@@ -277,7 +288,6 @@
                             style="?attr/materialIconButtonFilledTonalStyle"
                             android:layout_width="52dp"
                             android:layout_height="52dp"
-                            android:layout_marginEnd="12dp"
                             android:backgroundTint="?attr/colorSurfaceContainerHigh"
                             android:contentDescription="Back"
                             android:insetLeft="0dp"
@@ -294,13 +304,18 @@
                             app:iconTint="?attr/colorOnSurface"
                             app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Full" />
 
+                        <!-- Flexible Spacer -->
+                        <View
+                            android:layout_width="0dp"
+                            android:layout_height="1dp"
+                            android:layout_weight="1" />
+
                         <!-- Home Button -->
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btn_home"
                             style="?attr/materialIconButtonFilledTonalStyle"
                             android:layout_width="52dp"
                             android:layout_height="52dp"
-                            android:layout_marginEnd="12dp"
                             android:backgroundTint="?attr/colorSurfaceContainerHigh"
                             android:contentDescription="Home"
                             android:insetLeft="0dp"
@@ -317,73 +332,23 @@
                             app:iconTint="?attr/colorOnSurface"
                             app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Full" />
 
-                        <!-- Apps Button (9-dot menu icon) -->
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btn_apps"
-                            style="?attr/materialIconButtonFilledTonalStyle"
-                            android:layout_width="52dp"
-                            android:layout_height="52dp"
-                            android:backgroundTint="?attr/colorSurfaceContainerHigh"
-                            android:contentDescription="Apps"
-                            android:insetLeft="0dp"
-                            android:insetTop="0dp"
-                            android:insetRight="0dp"
-                            android:insetBottom="0dp"
-                            android:minWidth="0dp"
-                            android:minHeight="0dp"
-                            android:padding="0dp"
-                            app:icon="@drawable/ic_apps"
-                            app:iconGravity="textStart"
-                            app:iconPadding="0dp"
-                            app:iconSize="24dp"
-                            app:iconTint="?attr/colorOnSurface"
-                            app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Full" />
-
-                    </LinearLayout>
-
-                    <!-- Row 2: Mute · Google Assistant (Voice) · Keyboard Shortcut -->
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp"
-                        android:gravity="center"
-                        android:orientation="horizontal">
-
-                        <!-- Mute Button -->
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btn_mute"
-                            style="?attr/materialIconButtonFilledTonalStyle"
-                            android:layout_width="52dp"
-                            android:layout_height="52dp"
-                            android:layout_marginEnd="12dp"
-                            android:backgroundTint="?attr/colorSurfaceContainerHigh"
-                            android:contentDescription="Mute"
-                            android:insetLeft="0dp"
-                            android:insetTop="0dp"
-                            android:insetRight="0dp"
-                            android:insetBottom="0dp"
-                            android:minWidth="0dp"
-                            android:minHeight="0dp"
-                            android:padding="0dp"
-                            app:icon="@drawable/ic_mute"
-                            app:iconGravity="textStart"
-                            app:iconPadding="0dp"
-                            app:iconSize="24dp"
-                            app:iconTint="?attr/colorOnSurface"
-                            app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Full" />
+                        <!-- Flexible Spacer -->
+                        <View
+                            android:layout_width="0dp"
+                            android:layout_height="1dp"
+                            android:layout_weight="1" />
 
                         <!-- Google Assistant Voice Button -->
                         <FrameLayout
                             android:layout_width="52dp"
                             android:layout_height="52dp"
-                            android:layout_marginEnd="12dp"
                             android:clipChildren="false"
                             android:clipToPadding="false">
 
                             <ImageView
                                 android:id="@+id/iv_voice_ripple"
-                                android:layout_width="130dp"
-                                android:layout_height="130dp"
+                                android:layout_width="120dp"
+                                android:layout_height="120dp"
                                 android:layout_gravity="center"
                                 android:contentDescription="@null"
                                 android:scaleType="fitXY"
@@ -412,14 +377,36 @@
                                 app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Full" />
                         </FrameLayout>
 
-                        <!-- Keyboard Shortcut Button -->
+                    </LinearLayout>
+
+                    <!-- Row 2: <empty> · Apps (centered under Home) · <empty> -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="52dp"
+                        android:layout_marginTop="16dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <!-- Invisible placeholder to align Apps directly under Home -->
+                        <View
+                            android:layout_width="52dp"
+                            android:layout_height="52dp"
+                            android:visibility="invisible" />
+
+                        <!-- Flexible Spacer -->
+                        <View
+                            android:layout_width="0dp"
+                            android:layout_height="1dp"
+                            android:layout_weight="1" />
+
+                        <!-- Apps Button (9-dot menu icon, aligned under Home) -->
                         <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btn_keyboard"
+                            android:id="@+id/btn_apps"
                             style="?attr/materialIconButtonFilledTonalStyle"
                             android:layout_width="52dp"
                             android:layout_height="52dp"
                             android:backgroundTint="?attr/colorSurfaceContainerHigh"
-                            android:contentDescription="Keyboard"
+                            android:contentDescription="Apps"
                             android:insetLeft="0dp"
                             android:insetTop="0dp"
                             android:insetRight="0dp"
@@ -427,12 +414,24 @@
                             android:minWidth="0dp"
                             android:minHeight="0dp"
                             android:padding="0dp"
-                            app:icon="@drawable/ic_keyboard"
+                            app:icon="@drawable/ic_apps"
                             app:iconGravity="textStart"
                             app:iconPadding="0dp"
                             app:iconSize="24dp"
                             app:iconTint="?attr/colorOnSurface"
                             app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Full" />
+
+                        <!-- Flexible Spacer -->
+                        <View
+                            android:layout_width="0dp"
+                            android:layout_height="1dp"
+                            android:layout_weight="1" />
+
+                        <!-- Invisible placeholder to balance Row 2 -->
+                        <View
+                            android:layout_width="52dp"
+                            android:layout_height="52dp"
+                            android:visibility="invisible" />
 
                     </LinearLayout>
 
