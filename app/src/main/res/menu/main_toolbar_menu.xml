@@ -12,8 +12,8 @@
 
     <item
         android:id="@+id/connection"
-        android:icon="@drawable/ic_tv_connected"
-        android:title="Connection"
+        android:icon="@drawable/ic_tv_add"
+        android:title="Add Device"
         app:showAsAction="ifRoom" />
 
 </menu>

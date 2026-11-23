@@ -26,6 +26,9 @@ class RemoteViewModel(application: Application) : AndroidViewModel(application),
     private val _volumeLevel = MutableLiveData<Int>(7)  // 0–15, start mid
     val volumeLevel: LiveData<Int> get() = _volumeLevel
 
+    private val _isMuted = MutableLiveData<Boolean>(false)
+    val isMuted: LiveData<Boolean> get() = _isMuted
+
     // ── Sequential Key Queue ────────────────────────────────────────────────────
     //
     // All keyboard events are funnelled through a single unbuffered Channel that is
@@ -130,6 +133,19 @@ class RemoteViewModel(application: Application) : AndroidViewModel(application),
                 Remotemessage.RemoteKeyCode.KEYCODE_VOLUME_DOWN,
                 Remotemessage.RemoteDirection.SHORT
             )
+        }
+    }
+
+    fun volumeMute() {
+        viewModelScope.launch(Dispatchers.IO) {
+            app.androidRemoteTv?.sendCommand(
+                Remotemessage.RemoteKeyCode.KEYCODE_VOLUME_MUTE,
+                Remotemessage.RemoteDirection.SHORT
+            )
+            try {
+                val current = _isMuted.value ?: false
+                com.out.androidtvremote.utils.Constant.connectableDevice?.volumeControl?.setMute(!current, null)
+            } catch (_: Exception) {}
         }
     }
 
@@ -522,8 +538,9 @@ class RemoteViewModel(application: Application) : AndroidViewModel(application),
 
     fun observeRealVolumeFromTv() {
         // Wire the normal ongoing listener 
-        getAndroidVTV()?.setVolumeChangedCallback { level, _, _ ->
+        getAndroidVTV()?.setVolumeChangedCallback { level, _, muted ->
             _volumeLevel.postValue(level)
+            _isMuted.postValue(muted)
         }
 
         // Fetch instantly via ConnectSDK to fix initial blank/wrong sync

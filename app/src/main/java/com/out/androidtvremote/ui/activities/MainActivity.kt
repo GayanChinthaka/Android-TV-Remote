@@ -352,10 +352,12 @@ class MainActivity : AppCompatActivity(), View.OnClickListener {
         Constant.isConnected.observe(this) {
             if (it == true) {
                 connectionMenuItem.icon =
-                    ContextCompat.getDrawable(this, R.drawable.ic_tv_disconnected)
+                    ContextCompat.getDrawable(this, R.drawable.ic_tv_connected)
+                connectionMenuItem.title = "Connected TV"
             } else {
                 connectionMenuItem.icon =
-                    ContextCompat.getDrawable(this, R.drawable.ic_tv_connected)
+                    ContextCompat.getDrawable(this, R.drawable.ic_tv_add)
+                connectionMenuItem.title = "Add Device"
             }
             updatePowerMenuIcon(it == true)
         }

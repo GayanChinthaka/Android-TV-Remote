@@ -32,7 +32,10 @@ import com.connectsdk.discovery.DiscoveryManagerListener
 import com.connectsdk.service.DeviceService
 import com.connectsdk.service.command.ServiceCommandError
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.card.MaterialCardView
+import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.textview.MaterialTextView
 import com.out.androidtvremote.androidLib.AndroidRemoteTv
 import com.out.androidtvremote.androidLib.AndroidTvListener
 import com.out.androidtvremote.App
@@ -587,15 +590,99 @@ class SearchActivity : AppCompatActivity(),
         pairingBuilder.setView(customLayout)
         pairingBuilder.setCancelable(false)
         pairingDialog = pairingBuilder.create()
+        pairingDialog?.window?.setBackgroundDrawableResource(android.R.color.transparent)
 
         val cancelDialog = customLayout.findViewById<MaterialButton>(R.id.button1)
         val okDialog = customLayout.findViewById<MaterialButton>(R.id.button2)
         val pairingcode = customLayout.findViewById<EditText>(R.id.tv_alert_dialog_edittext)
         val characterCount =
-            customLayout.findViewById<com.google.android.material.textview.MaterialTextView>(R.id.tv_character_count)
+            customLayout.findViewById<MaterialTextView>(R.id.tv_character_count)
+        val pinContainer = customLayout.findViewById<View>(R.id.layout_pin_container)
 
-        pairingcode.filters = arrayOf(InputFilter.AllCaps(), InputFilter.LengthFilter(6))
+        val digitCards = listOf(
+            customLayout.findViewById<MaterialCardView>(R.id.card_digit_1),
+            customLayout.findViewById<MaterialCardView>(R.id.card_digit_2),
+            customLayout.findViewById<MaterialCardView>(R.id.card_digit_3),
+            customLayout.findViewById<MaterialCardView>(R.id.card_digit_4),
+            customLayout.findViewById<MaterialCardView>(R.id.card_digit_5),
+            customLayout.findViewById<MaterialCardView>(R.id.card_digit_6)
+        )
+        val digitTextViews = listOf(
+            customLayout.findViewById<MaterialTextView>(R.id.tv_digit_1),
+            customLayout.findViewById<MaterialTextView>(R.id.tv_digit_2),
+            customLayout.findViewById<MaterialTextView>(R.id.tv_digit_3),
+            customLayout.findViewById<MaterialTextView>(R.id.tv_digit_4),
+            customLayout.findViewById<MaterialTextView>(R.id.tv_digit_5),
+            customLayout.findViewById<MaterialTextView>(R.id.tv_digit_6)
+        )
 
+        val primaryColor = MaterialColors.getColor(customLayout, androidx.appcompat.R.attr.colorPrimary)
+        val outlineVariantColor = MaterialColors.getColor(
+            customLayout,
+            com.google.android.material.R.attr.colorOutlineVariant,
+            getColor(R.color.md_theme_outlineVariant)
+        )
+        val surfaceHighColor = MaterialColors.getColor(
+            customLayout,
+            com.google.android.material.R.attr.colorSurfaceContainerHigh,
+            getColor(R.color.md_theme_surfaceContainerHigh)
+        )
+        val activeBgColor = MaterialColors.getColor(
+            customLayout,
+            com.google.android.material.R.attr.colorPrimaryContainer,
+            getColor(R.color.md_theme_primaryContainer)
+        )
+        val density = resources.displayMetrics.density
+
+        fun updateDigitBoxes(text: String) {
+            for (i in 0 until 6) {
+                val ch = text.getOrNull(i)
+                val tv = digitTextViews[i]
+                val card = digitCards[i]
+                if (ch != null) {
+                    tv.text = ch.toString()
+                    card.strokeColor = primaryColor
+                    card.strokeWidth = (1.5f * density).toInt()
+                    card.setCardBackgroundColor(surfaceHighColor)
+                } else if (i == text.length) {
+                    tv.text = ""
+                    card.strokeColor = primaryColor
+                    card.strokeWidth = (2f * density).toInt()
+                    card.setCardBackgroundColor(activeBgColor)
+                } else {
+                    tv.text = ""
+                    card.strokeColor = outlineVariantColor
+                    card.strokeWidth = (1f * density).toInt()
+                    card.setCardBackgroundColor(surfaceHighColor)
+                }
+            }
+        }
+        updateDigitBoxes("")
+
+        pinContainer?.setOnClickListener {
+            pairingcode.requestFocus()
+            pairingcode.setSelection(pairingcode.text.length)
+            imm.showSoftInput(pairingcode, InputMethodManager.SHOW_IMPLICIT)
+        }
+
+        // Strict Uppercase Alphanumeric Filter: Numbers and Capital letters only
+        val alphaNumericUpperFilter = InputFilter { source, start, end, _, _, _ ->
+            val filtered = StringBuilder()
+            var modified = false
+            for (i in start until end) {
+                val c = source[i]
+                if (c in '0'..'9' || c in 'A'..'Z') {
+                    filtered.append(c)
+                } else if (c in 'a'..'z') {
+                    filtered.append(c.uppercaseChar())
+                    modified = true
+                } else {
+                    modified = true
+                }
+            }
+            if (modified) filtered.toString() else null
+        }
+        pairingcode.filters = arrayOf(alphaNumericUpperFilter, InputFilter.LengthFilter(6))
 
         okDialog.isEnabled = false
         okDialog.alpha = 0.5f
@@ -621,6 +708,8 @@ class SearchActivity : AppCompatActivity(),
             }
         }
 
+        var isSubmitting = false
+
         pairingcode.addTextChangedListener(object : android.text.TextWatcher {
             override fun beforeTextChanged(
                 s: CharSequence?,
@@ -631,14 +720,29 @@ class SearchActivity : AppCompatActivity(),
             }
 
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                val length = s?.length ?: 0
+                val text = s?.toString() ?: ""
+                val length = text.length
                 characterCount.text = "$length/6"
+                updateDigitBoxes(text)
 
                 if (length == 6) {
                     okDialog.isEnabled = true
                     okDialog.alpha = 1.0f
-                    characterCount.setTextColor(getColor(R.color.md_theme_primary))
+                    characterCount.setTextColor(primaryColor)
+
+                    // Auto-submit when 6th character is entered
+                    if (!isSubmitting) {
+                        isSubmitting = true
+                        pairingcode.postDelayed({
+                            if (pairingcode.text?.length == 6 && pairingDialog?.isShowing == true) {
+                                okDialog.performClick()
+                            } else {
+                                isSubmitting = false
+                            }
+                        }, 120)
+                    }
                 } else {
+                    isSubmitting = false
                     okDialog.isEnabled = false
                     okDialog.alpha = 0.5f
                     characterCount.setTextColor(getColor(android.R.color.darker_gray))

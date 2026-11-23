@@ -72,7 +72,7 @@ class SettingsFragment : PreferenceFragmentCompat(),
 
         // ── Open Source ──────────────────────────────────────────────────────
         val packageInfo = requireContext().packageManager.getPackageInfo(requireContext().packageName, 0)
-        val versionName = packageInfo.versionName ?: "1.0.16"
+        val versionName = packageInfo.versionName ?: "1.0.1"
         findPreference<Preference>("app_version")?.summary = versionName
 
         findPreference<Preference>("github_repo")?.setOnPreferenceClickListener {

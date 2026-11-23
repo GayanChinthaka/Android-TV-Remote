@@ -102,12 +102,10 @@ class RemoteFragment : Fragment(), View.OnClickListener {
         if (defaultLayoutPrefs == "dpad") {
             binding.touchpadCard.visibility = View.GONE
             binding.dpad.visibility = View.VISIBLE
-            binding.mcvKeypad.visibility = View.GONE
             applyDpadMode(true)
         } else {
             binding.touchpadCard.visibility = View.VISIBLE
             binding.dpad.visibility = View.GONE
-            binding.mcvKeypad.visibility = View.GONE
             applyDpadMode(false)
         }
 
@@ -138,9 +136,15 @@ class RemoteFragment : Fragment(), View.OnClickListener {
         super.onViewCreated(view, savedInstanceState)
 
         setupAppChips()
+        setupModeSelector()
         setupButtonListeners()
         setupVolumeVisualizer()
-        setupKeyboard()          // ← ADD THIS LINE
+        setupKeyboard()
+
+        remoteViewModel.isMuted.observe(viewLifecycleOwner) { muted ->
+            isMuted = muted
+            updateMuteButtonState()
+        }
 
         val touchSlop = ViewConfiguration.get(requireContext()).scaledTouchSlop
         var startX = 0f
@@ -154,9 +158,6 @@ class RemoteFragment : Fragment(), View.OnClickListener {
                 Constant.remoteConnected.value = false  // reset so it can fire again next connect
             }
         }
-
-
-        binding.btnKeypad.setOnClickListener(this)
 
 
         binding.touchpad.setOnTouchListener { _, event ->
@@ -252,48 +253,88 @@ class RemoteFragment : Fragment(), View.OnClickListener {
     }
 
 
+    private fun setupModeSelector() {
+        binding.modeToggleGroup.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (isChecked) {
+                performHaptic(binding.modeToggleGroup)
+                when (checkedId) {
+                    R.id.toggle_remote -> {
+                        binding.layoutRemoteMode.visibility = View.VISIBLE
+                        binding.layoutKeyboardMode.visibility = View.GONE
+                        binding.layoutPlayerMode.visibility = View.GONE
+                        hideSoftKeyboard()
+                    }
+                    R.id.toggle_keyboard -> {
+                        binding.layoutRemoteMode.visibility = View.GONE
+                        binding.layoutKeyboardMode.visibility = View.VISIBLE
+                        binding.layoutPlayerMode.visibility = View.GONE
+                        showLiveSoftKeyboard()
+                    }
+                    R.id.toggle_player -> {
+                        binding.layoutRemoteMode.visibility = View.GONE
+                        binding.layoutKeyboardMode.visibility = View.GONE
+                        binding.layoutPlayerMode.visibility = View.VISIBLE
+                        hideSoftKeyboard()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun hideSoftKeyboard() {
+        val imm = requireContext().getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+        imm?.hideSoftInputFromWindow(binding.root.windowToken, 0)
+    }
+
+    private fun showLiveSoftKeyboard() {
+        binding.etLiveKeyboard.requestFocus()
+        binding.etLiveKeyboard.postDelayed({
+            val imm = requireContext().getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+            imm?.showSoftInput(binding.etLiveKeyboard, InputMethodManager.SHOW_IMPLICIT)
+        }, 150)
+    }
+
     private fun setupButtonListeners() {
+        // Volume controls
         binding.btnVolUp.setOnClickListener {
             performHaptic(it)
             checkConnectionAndExecute {
-
                 remoteViewModel.volumeUp()
             }
         }
         binding.btnVolDown.setOnClickListener {
             performHaptic(it)
             checkConnectionAndExecute {
-
                 remoteViewModel.volumeDown()
             }
         }
 
-        
-        // Channel controls
-        binding.btnChUp.setOnClickListener { 
-            performHaptic(it)
-            checkConnectionAndExecute { keyPress(Remotemessage.RemoteKeyCode.KEYCODE_CHANNEL_UP) } 
-        }
-        binding.btnChDown.setOnClickListener { 
-            performHaptic(it)
-            checkConnectionAndExecute { keyPress(Remotemessage.RemoteKeyCode.KEYCODE_CHANNEL_DOWN) } 
-        }
-
-        
-        // Center controls
+        // Center navigation controls
         binding.btnHome.setOnClickListener { 
             performHaptic(it)
             checkConnectionAndExecute { keyPress(Remotemessage.RemoteKeyCode.KEYCODE_HOME) } 
         }
         binding.btnMute.setOnClickListener {
             performHaptic(it)
-            checkConnectionAndExecute { keyPress(Remotemessage.RemoteKeyCode.KEYCODE_MUTE) }
+            checkConnectionAndExecute { remoteViewModel.volumeMute() }
             isMuted = !isMuted
             updateMuteButtonState()
         }
         binding.btnSettings.setOnClickListener { 
             performHaptic(it)
             checkConnectionAndExecute { keyPress(Remotemessage.RemoteKeyCode.KEYCODE_BACK) }
+        }
+
+        // Apps Button (9-dot menu icon)
+        binding.btnApps.setOnClickListener {
+            performHaptic(it)
+            checkConnectionAndExecute { keyPress(Remotemessage.RemoteKeyCode.KEYCODE_ALL_APPS) }
+        }
+
+        // Keyboard Shortcut Button on Remote Tab
+        binding.btnKeyboard.setOnClickListener {
+            performHaptic(it)
+            binding.modeToggleGroup.check(R.id.toggle_keyboard)
         }
 
         binding.btnVoice.setOnClickListener {
@@ -307,68 +348,7 @@ class RemoteFragment : Fragment(), View.OnClickListener {
             }
         }
 
-
-
-        binding.btnKeyboard.setOnClickListener { 
-            performHaptic(it)
-//            if (!ensurePremiumAccess("Keyboard input")) {
-//                return@setOnClickListener
-//            }
-            checkConnectionAndExecute {
-                showKeyboardDialog() 
-            }
-        }
-        
-        // Number pad buttons
-        binding.btn0.setOnClickListener { 
-            performHaptic(it)
-            checkConnectionAndExecute { keyPress(Remotemessage.RemoteKeyCode.KEYCODE_0) } 
-        }
-        binding.btn1.setOnClickListener { 
-            performHaptic(it)
-            checkConnectionAndExecute { keyPress(Remotemessage.RemoteKeyCode.KEYCODE_1) } 
-        }
-        binding.btn2.setOnClickListener { 
-            performHaptic(it)
-            checkConnectionAndExecute { keyPress(Remotemessage.RemoteKeyCode.KEYCODE_2) } 
-        }
-        binding.btn3.setOnClickListener { 
-            performHaptic(it)
-            checkConnectionAndExecute { keyPress(Remotemessage.RemoteKeyCode.KEYCODE_3) } 
-        }
-        binding.btn4.setOnClickListener { 
-            performHaptic(it)
-            checkConnectionAndExecute { keyPress(Remotemessage.RemoteKeyCode.KEYCODE_4) } 
-        }
-        binding.btn5.setOnClickListener { 
-            performHaptic(it)
-            checkConnectionAndExecute { keyPress(Remotemessage.RemoteKeyCode.KEYCODE_5) } 
-        }
-        binding.btn6.setOnClickListener { 
-            performHaptic(it)
-            checkConnectionAndExecute { keyPress(Remotemessage.RemoteKeyCode.KEYCODE_6) } 
-        }
-        binding.btn7.setOnClickListener { 
-            performHaptic(it)
-            checkConnectionAndExecute { keyPress(Remotemessage.RemoteKeyCode.KEYCODE_7) } 
-        }
-        binding.btn8.setOnClickListener { 
-            performHaptic(it)
-            checkConnectionAndExecute { keyPress(Remotemessage.RemoteKeyCode.KEYCODE_8) } 
-        }
-        binding.btn9.setOnClickListener { 
-            performHaptic(it)
-            checkConnectionAndExecute { keyPress(Remotemessage.RemoteKeyCode.KEYCODE_9) } 
-        }
-        binding.btnTv.setOnClickListener { 
-            performHaptic(it)
-            checkConnectionAndExecute { keyPress(Remotemessage.RemoteKeyCode.KEYCODE_TV) } 
-        }
-        binding.btnMenuNumber.setOnClickListener { 
-            performHaptic(it)
-            checkConnectionAndExecute { keyPress(Remotemessage.RemoteKeyCode.KEYCODE_MENU) } 
-        }
-
+        // Media Player controls (dedicated Media mode)
         binding.btnFasRewind.setOnClickListener {
             performHaptic(it)
             checkConnectionAndExecute { keyPress(Remotemessage.RemoteKeyCode.KEYCODE_MEDIA_REWIND) }
@@ -376,14 +356,12 @@ class RemoteFragment : Fragment(), View.OnClickListener {
         binding.btnPlaypause.setOnClickListener {
             performHaptic(it)
             if (isPlaying) {
-                // Pause media
                 checkConnectionAndExecute {
                     keyPress(Remotemessage.RemoteKeyCode.KEYCODE_MEDIA_PAUSE)
                 }
                 binding.btnPlaypause.setIconResource(R.drawable.ic_play)
                 isPlaying = false
             } else {
-                // Play media
                 checkConnectionAndExecute {
                     keyPress(Remotemessage.RemoteKeyCode.KEYCODE_MEDIA_PLAY)
                 }
@@ -395,6 +373,58 @@ class RemoteFragment : Fragment(), View.OnClickListener {
         binding.btnFastForward.setOnClickListener {
             performHaptic(it)
             checkConnectionAndExecute { keyPress(Remotemessage.RemoteKeyCode.KEYCODE_MEDIA_FAST_FORWARD) }
+        }
+        binding.btnMediaStop.setOnClickListener {
+            performHaptic(it)
+            checkConnectionAndExecute { keyPress(Remotemessage.RemoteKeyCode.KEYCODE_MEDIA_STOP) }
+        }
+        binding.btnMediaMute.setOnClickListener {
+            performHaptic(it)
+            checkConnectionAndExecute { remoteViewModel.volumeMute() }
+            isMuted = !isMuted
+            updateMuteButtonState()
+        }
+
+        // Live Keyboard Mode controls (Clean: only Clear button + text input)
+        binding.btnKbClear.setOnClickListener {
+            performHaptic(it)
+            binding.etLiveKeyboard.text?.clear()
+        }
+
+        binding.etLiveKeyboard.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                val text = s ?: return
+                val kb = tvKeyboard ?: return
+                when {
+                    count > 0 && before == 0 -> {
+                        val inserted = text.subSequence(start, start + count).toString()
+                        inserted.forEach { ch ->
+                            kb.sendText(ch.toString())
+                        }
+                    }
+                    count == 0 && before > 0 -> {
+                        repeat(before) { kb.sendBackspace() }
+                    }
+                    count > 0 && before > 0 -> {
+                        repeat(before) { kb.sendBackspace() }
+                        val replaced = text.subSequence(start, start + count).toString()
+                        replaced.forEach { ch ->
+                            kb.sendText(ch.toString())
+                        }
+                    }
+                }
+            }
+            override fun afterTextChanged(s: android.text.Editable?) {}
+        })
+
+        binding.etLiveKeyboard.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_DONE) {
+                checkConnectionAndExecute { tvKeyboard?.sendEnter() }
+                true
+            } else {
+                false
+            }
         }
     }
 
@@ -489,20 +519,19 @@ class RemoteFragment : Fragment(), View.OnClickListener {
 
 
     private fun setupVolumeVisualizer() {
-        // Volume animation bar is hidden in layout — only the numeric TextView is shown.
-        // Observer updates only the text label; no animated visualizer calls.
-        remoteViewModel.volumeLevel.observe(viewLifecycleOwner) { level ->
-            binding.tvVolumeLevel.text = level.toString()
-        }
+        // Volume number is removed as requested by user; speaker icon is displayed instead.
     }
 
     /** Apply red tint when muted, default grey when unmuted */
     private fun updateMuteButtonState() {
+        if (!isAdded || context == null) return
         val color = if (isMuted)
             requireContext().getColor(R.color.btn_state_mute_red)
         else
             requireContext().getColor(R.color.btn_state_default_grey)
-        binding.btnMute.iconTint = android.content.res.ColorStateList.valueOf(color)
+        val colorList = android.content.res.ColorStateList.valueOf(color)
+        binding.btnMute.iconTint = colorList
+        binding.btnMediaMute.iconTint = colorList
     }
 
     /** Green when playing (isPlaying==true), grey when paused */
@@ -514,13 +543,8 @@ class RemoteFragment : Fragment(), View.OnClickListener {
         binding.btnPlaypause.iconTint = android.content.res.ColorStateList.valueOf(color)
     }
 
-    /** Green when numpad is visible, grey when hidden */
     private fun updateKeypadButtonState() {
-        val color = if (showingNumpad)
-            requireContext().getColor(R.color.btn_state_active_green)
-        else
-            requireContext().getColor(R.color.btn_state_default_grey)
-        binding.btnKeypad.iconTint = android.content.res.ColorStateList.valueOf(color)
+        // Selection state is handled by modeToggleGroup
     }
 
     private fun setupAppChips() {
@@ -625,32 +649,18 @@ class RemoteFragment : Fragment(), View.OnClickListener {
             Log.d(TAG, "Fragment got onImeShow: text='$text' field=$fieldCounter")
             tvKeyboard?.onImeShow(text, fieldCounter)
 
-            // Auto-open keyboard when TV has a text field focused
             activity?.runOnUiThread {
-                if (keyboardDialog?.isShowing != true) {
-                    keyboardDialog = KeyboardDialog.show(requireActivity(), tvKeyboard!!)
+                binding.modeToggleGroup.check(R.id.toggle_keyboard)
+                if (binding.etLiveKeyboard.text.toString() != text) {
+                    binding.etLiveKeyboard.setText(text)
+                    binding.etLiveKeyboard.setSelection(text.length)
                 }
             }
         }
     }
 
-    // ── REPLACE your existing showKeyboardDialog() ────────────────
     private fun showKeyboardDialog() {
-        val keyboard = tvKeyboard
-        if (keyboard == null) {
-            // Not connected yet — try to init
-            val remoteTv = remoteViewModel.getAndroidVTV()
-            if (remoteTv == null) {
-                openSearchActivity()
-                return
-            }
-            tvKeyboard = TvImeKeyboard(remoteTv, viewLifecycleOwner.lifecycleScope)
-            val app = requireActivity().application as App
-            if (app.lastFieldCounter != -1) {
-                tvKeyboard?.onImeShow(app.lastImeText, app.lastFieldCounter)
-            }
-        }
-        keyboardDialog = KeyboardDialog.show(requireActivity(), tvKeyboard!!)
+        binding.modeToggleGroup.check(R.id.toggle_keyboard)
     }
 
 
@@ -678,35 +688,7 @@ class RemoteFragment : Fragment(), View.OnClickListener {
     }
 
     override fun onClick(view: View?) {
-        when (view?.id) {
-
-            binding.btnKeypad.id -> {
-                view.let { performHaptic(it) }
-
-                showingNumpad = !showingNumpad
-
-                if (showingNumpad) {
-                    // Show NumPad — card is visible for numpad
-                    binding.touchpadCard.visibility = View.GONE
-                    binding.dpad.visibility = View.GONE
-                    binding.mcvKeypad.visibility = View.VISIBLE
-                    applyDpadMode(false)
-                } else {
-                    // Revert to user's preferred native layout
-                    binding.mcvKeypad.visibility = View.GONE
-                    if (defaultLayoutPrefs == "dpad") {
-                        binding.touchpadCard.visibility = View.GONE
-                        binding.dpad.visibility = View.VISIBLE
-                        applyDpadMode(true)
-                    } else {
-                        binding.touchpadCard.visibility = View.VISIBLE
-                        binding.dpad.visibility = View.GONE
-                        applyDpadMode(false)
-                    }
-                }
-                updateKeypadButtonState()
-            }
-        }
+        // Mode switching is handled by modeToggleGroup
     }
 
 
