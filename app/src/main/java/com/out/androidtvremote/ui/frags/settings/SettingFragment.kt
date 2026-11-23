@@ -34,6 +34,7 @@ import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.checkbox.MaterialCheckBox
+import com.out.androidtvremote.utils.CustomQuickApp
 import com.out.androidtvremote.utils.QuickAccessApps
 
 import androidx.lifecycle.lifecycleScope
@@ -72,7 +73,7 @@ class SettingsFragment : PreferenceFragmentCompat(),
 
         // ── Open Source ──────────────────────────────────────────────────────
         val packageInfo = requireContext().packageManager.getPackageInfo(requireContext().packageName, 0)
-        val versionName = packageInfo.versionName ?: "1.0.16"
+        val versionName = packageInfo.versionName ?: "1.0.1"
         findPreference<Preference>("app_version")?.summary = versionName
 
         findPreference<Preference>("github_repo")?.setOnPreferenceClickListener {
@@ -170,58 +171,92 @@ https://play.google.com/store/apps/details?id=${BuildConfig.APPLICATION_ID}
 
 
     private fun showQuickAccessDialog() {
-        val prefs = preferenceManager.sharedPreferences
-        val order = QuickAccessApps.parseOrder(prefs?.getString(QuickAccessApps.PREF_ORDER, null))
-        val enabled = prefs?.getStringSet(QuickAccessApps.PREF_ENABLED, null)
-            ?: QuickAccessApps.defaultEnabled()
-
-        val items = order.map { appName ->
-            QuickAccessItem(appName, enabled.contains(appName))
-        }.toMutableList()
-
+        val prefs = preferenceManager.sharedPreferences ?: return
         val dialogView = LayoutInflater.from(requireContext())
             .inflate(R.layout.dialog_quick_access_apps, null, false)
 
         val recycler = dialogView.findViewById<RecyclerView>(R.id.quick_access_list)
+        val tvEmpty = dialogView.findViewById<TextView>(R.id.tv_empty_state)
+        val btnAdd = dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btn_add_custom_app)
+        val btnClose = dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btn_close_dialog)
+
         recycler.layoutManager = LinearLayoutManager(requireContext())
-        val adapter = QuickAccessAdapter(items)
-        recycler.adapter = adapter
 
-        val touchHelper = ItemTouchHelper(object : ItemTouchHelper.SimpleCallback(
-            ItemTouchHelper.UP or ItemTouchHelper.DOWN,
-            0
-        ) {
-            override fun onMove(
-                recyclerView: RecyclerView,
-                viewHolder: RecyclerView.ViewHolder,
-                target: RecyclerView.ViewHolder
-            ): Boolean {
-                val from = viewHolder.bindingAdapterPosition
-                val to = target.bindingAdapterPosition
-                if (from == RecyclerView.NO_POSITION || to == RecyclerView.NO_POSITION) return false
-                items.add(to, items.removeAt(from))
-                adapter.notifyItemMoved(from, to)
-                return true
-            }
+        var currentApps = QuickAccessApps.getApps(prefs).toMutableList()
+        val app = requireActivity().application as App
 
-            override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {}
-            override fun isLongPressDragEnabled(): Boolean = true
-        })
-        touchHelper.attachToRecyclerView(recycler)
-
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Quick Access Apps")
+        val dialog = MaterialAlertDialogBuilder(requireContext())
             .setView(dialogView)
-            .setPositiveButton("Save") { _, _ ->
-                val newOrder = items.map { it.name }
-                val newEnabled = items.filter { it.enabled }.map { it.name }.toSet()
-                prefs?.edit()
-                    ?.putString(QuickAccessApps.PREF_ORDER, QuickAccessApps.serializeOrder(newOrder))
-                    ?.putStringSet(QuickAccessApps.PREF_ENABLED, newEnabled)
-                    ?.apply()
+            .create()
+
+        lateinit var adapter: CustomQuickAccessAdapter
+
+        fun refreshList() {
+            currentApps = QuickAccessApps.getApps(prefs).toMutableList()
+            adapter.updateItems(currentApps)
+            if (currentApps.isEmpty()) {
+                tvEmpty.visibility = View.VISIBLE
+                recycler.visibility = View.GONE
+            } else {
+                tvEmpty.visibility = View.GONE
+                recycler.visibility = View.VISIBLE
             }
-            .setNegativeButton("Cancel", null)
-            .show()
+            btnAdd.text = "+ Add Quick App (${currentApps.size}/3)"
+            btnAdd.isEnabled = currentApps.size < QuickAccessApps.MAX_APPS
+            btnAdd.alpha = if (currentApps.size < QuickAccessApps.MAX_APPS) 1.0f else 0.5f
+        }
+
+        adapter = CustomQuickAccessAdapter(
+            items = currentApps,
+            onTest = { customApp ->
+                if (app.androidRemoteTv != null) {
+                    try {
+                        app.androidRemoteTv?.sendAppLink(customApp.getLaunchUrl())
+                        android.widget.Toast.makeText(requireContext(), "Testing on TV: ${customApp.name}", android.widget.Toast.LENGTH_SHORT).show()
+                    } catch (e: Exception) {
+                        android.widget.Toast.makeText(requireContext(), "Test error: ${e.message}", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                } else {
+                    android.widget.Toast.makeText(requireContext(), "TV not connected. Connect TV to test.", android.widget.Toast.LENGTH_SHORT).show()
+                }
+            },
+            onDelete = { customApp ->
+                QuickAccessApps.deleteApp(prefs, customApp.id)
+                refreshList()
+                android.widget.Toast.makeText(requireContext(), "Deleted '${customApp.name}'", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        )
+        recycler.adapter = adapter
+        refreshList()
+
+        btnAdd.setOnClickListener {
+            QuickAccessApps.showAddAppDialog(
+                context = requireContext(),
+                prefs = prefs,
+                onSendTestLink = { link ->
+                    if (app.androidRemoteTv != null) {
+                        try {
+                            app.androidRemoteTv?.sendAppLink(link)
+                        } catch (e: Exception) {
+                            android.util.Log.e("SettingFragment", "Test error: ${e.message}")
+                        }
+                    } else {
+                        context?.let { ctx ->
+                            android.widget.Toast.makeText(ctx, "TV not connected. Connect TV to test.", android.widget.Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                },
+                onSaved = {
+                    refreshList()
+                }
+            )
+        }
+
+        btnClose.setOnClickListener {
+            dialog.dismiss()
+        }
+
+        dialog.show()
     }
 
     @SuppressLint("UseCompatLoadingForDrawables")
@@ -354,14 +389,16 @@ https://play.google.com/store/apps/details?id=${BuildConfig.APPLICATION_ID}
         GuideDialog(requireContext()).show()
     }
 
-    private data class QuickAccessItem(
-        val name: String,
-        var enabled: Boolean
-    )
+    private class CustomQuickAccessAdapter(
+        private var items: List<CustomQuickApp>,
+        private val onTest: (CustomQuickApp) -> Unit,
+        private val onDelete: (CustomQuickApp) -> Unit
+    ) : RecyclerView.Adapter<CustomQuickAccessAdapter.ViewHolder>() {
 
-    private class QuickAccessAdapter(
-        private val items: List<QuickAccessItem>
-    ) : RecyclerView.Adapter<QuickAccessAdapter.ViewHolder>() {
+        fun updateItems(newItems: List<CustomQuickApp>) {
+            items = newItems
+            notifyDataSetChanged()
+        }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
             val view = LayoutInflater.from(parent.context)
@@ -371,19 +408,19 @@ https://play.google.com/store/apps/details?id=${BuildConfig.APPLICATION_ID}
 
         override fun onBindViewHolder(holder: ViewHolder, position: Int) {
             val item = items[position]
-            holder.checkBox.text = item.name
-            holder.checkBox.setOnCheckedChangeListener(null)
-            holder.checkBox.isChecked = item.enabled
-            holder.checkBox.setOnCheckedChangeListener { _, isChecked ->
-                item.enabled = isChecked
-            }
+            holder.tvName.text = item.name
+            holder.tvLink.text = item.link
+            holder.btnTest.setOnClickListener { onTest(item) }
+            holder.btnDelete.setOnClickListener { onDelete(item) }
         }
 
         override fun getItemCount(): Int = items.size
 
         class ViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
-            val checkBox: MaterialCheckBox = itemView.findViewById(R.id.quick_access_checkbox)
-            val dragHandle: ImageView = itemView.findViewById(R.id.drag_handle)
+            val tvName: TextView = itemView.findViewById(R.id.tv_app_name)
+            val tvLink: TextView = itemView.findViewById(R.id.tv_app_link)
+            val btnTest: com.google.android.material.button.MaterialButton = itemView.findViewById(R.id.btn_test_app)
+            val btnDelete: com.google.android.material.button.MaterialButton = itemView.findViewById(R.id.btn_delete_app)
         }
     }
 }

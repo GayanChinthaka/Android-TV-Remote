@@ -23,11 +23,25 @@
             app:key="default_remote_layout"
             app:iconSpaceReserved="false" />
 
+        <androidx.preference.SwitchPreferenceCompat
+            app:key="touchpad_invert_vertical"
+            app:iconSpaceReserved="false"
+            app:title="Invert Touchpad Direction"
+            app:summary="Swipe down for Up, swipe up for Down"
+            app:defaultValue="false" />
+
+        <androidx.preference.SwitchPreferenceCompat
+            app:key="haptic_feedback"
+            app:iconSpaceReserved="false"
+            app:title="Vibrate on Key Press"
+            app:summary="Haptic feedback when pressing buttons"
+            app:defaultValue="true" />
+
         <androidx.preference.Preference
             app:key="quick_access_apps"
             app:iconSpaceReserved="false"
             app:title="Quick Access Apps"
-            app:summary="Choose which apps show in Quick Access and reorder them" />
+            app:summary="Configure up to 3 custom quick apps for your remote control" />
 
     </androidx.preference.PreferenceCategory>
     <!-- Connection -->

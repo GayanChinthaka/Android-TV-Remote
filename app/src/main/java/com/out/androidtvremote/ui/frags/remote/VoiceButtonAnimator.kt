@@ -72,9 +72,8 @@ object VoiceButtonAnimator {
         button.backgroundTintList =
             ColorStateList.valueOf(resolveAttrColor(button, com.google.android.material.R.attr.colorSurfaceContainerHigh))
 
-        // 2. Restore default icon tint (colorOnSurface)
-        button.iconTint =
-            ColorStateList.valueOf(resolveAttrColor(button, com.google.android.material.R.attr.colorOnSurface))
+        // 2. Restore default icon tint (null so multi-color Google Assistant icon shows)
+        button.iconTint = null
 
         // 3. Bounce scale out
         bounceScale(button, fromScale = 1.1f, toScale = 1.0f)

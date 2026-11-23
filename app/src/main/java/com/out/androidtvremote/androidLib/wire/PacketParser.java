@@ -62,11 +62,17 @@ public abstract class PacketParser extends Thread {
                 e.printStackTrace();
             }
         }
+        onStreamClosed();
     }
 
     public void abort() {
         isAbort = true;
+        try {
+            interrupt();
+        } catch (Exception ignored) {}
     }
+
+    protected void onStreamClosed() {}
 
     public abstract void messageBufferReceived(byte[] buf);
 }

@@ -26,6 +26,9 @@ class RemoteViewModel(application: Application) : AndroidViewModel(application),
     private val _volumeLevel = MutableLiveData<Int>(7)  // 0–15, start mid
     val volumeLevel: LiveData<Int> get() = _volumeLevel
 
+    private val _isMuted = MutableLiveData<Boolean>(false)
+    val isMuted: LiveData<Boolean> get() = _isMuted
+
     // ── Sequential Key Queue ────────────────────────────────────────────────────
     //
     // All keyboard events are funnelled through a single unbuffered Channel that is
@@ -130,6 +133,19 @@ class RemoteViewModel(application: Application) : AndroidViewModel(application),
                 Remotemessage.RemoteKeyCode.KEYCODE_VOLUME_DOWN,
                 Remotemessage.RemoteDirection.SHORT
             )
+        }
+    }
+
+    fun volumeMute() {
+        viewModelScope.launch(Dispatchers.IO) {
+            app.androidRemoteTv?.sendCommand(
+                Remotemessage.RemoteKeyCode.KEYCODE_VOLUME_MUTE,
+                Remotemessage.RemoteDirection.SHORT
+            )
+            try {
+                val current = _isMuted.value ?: false
+                com.out.androidtvremote.utils.Constant.connectableDevice?.volumeControl?.setMute(!current, null)
+            } catch (_: Exception) {}
         }
     }
 
@@ -500,30 +516,22 @@ class RemoteViewModel(application: Application) : AndroidViewModel(application),
     // ── App launching ──────────────────────────────────────────────────────────
 
     fun sendAppLink(appLink: String) {
-        app.androidRemoteTv?.sendAppLink(appLink)
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                app.androidRemoteTv?.sendAppLink(appLink)
+            } catch (e: Exception) {
+                android.util.Log.e("RemoteViewModel", "sendAppLink failed", e)
+            }
+        }
     }
 
     fun getAndroidVTV(): AndroidRemoteTv? = app.androidRemoteTv
 
-    fun mapAppToUrl(appName: String): String? {
-        return when (appName) {
-            "Netflix" -> "https://www.netflix.com/title.*"
-            "YouTube" -> "https://www.youtube.com"
-            "Prime Video" -> "https://www.primevideo.com/"
-            "Hotstar" -> "https://www.hotstar.com/"
-            "Spotify" -> "https://open.spotify.com/"
-            "YouTube Music" -> "https://music.youtube.com/"
-            "Apple TV" -> "https://tv.apple.com/"
-            "HBO Max" -> "https://www.hbomax.com/"
-            "Hulu" -> "https://hulu.com"
-            else -> null
-        }
-    }
-
     fun observeRealVolumeFromTv() {
         // Wire the normal ongoing listener 
-        getAndroidVTV()?.setVolumeChangedCallback { level, _, _ ->
+        getAndroidVTV()?.setVolumeChangedCallback { level, _, muted ->
             _volumeLevel.postValue(level)
+            _isMuted.postValue(muted)
         }
 
         // Fetch instantly via ConnectSDK to fix initial blank/wrong sync
