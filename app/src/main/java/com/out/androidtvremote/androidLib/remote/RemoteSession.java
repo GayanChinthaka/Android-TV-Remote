@@ -9,11 +9,14 @@ import com.out.androidtvremote.androidLib.wire.PacketParser;
 
 import java.io.IOException;
 import java.io.OutputStream;
+import java.net.InetSocketAddress;
 import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import android.os.Looper;
 
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLException;
@@ -53,6 +56,7 @@ public class RemoteSession {
     private final AtomicBoolean socketAlive = new AtomicBoolean(false);
 
     int retry;
+    private SSLSocket mSocket;
     private OutputStream outputStream;  // always a SynchronizedOutputStream after connect()
     private PacketParser packetParser;
 
@@ -70,7 +74,36 @@ public class RemoteSession {
         mRemoteSessionListener = remoteSessionListener;
     }
 
-    public void connect() throws GeneralSecurityException, IOException, InterruptedException, PairingException {
+    public synchronized void cleanup(boolean notifyListener) {
+        socketAlive.set(false);
+        voiceSessionActive.set(false);
+        syncedVoiceSessionId = -1;
+        if (packetParser != null) {
+            try {
+                packetParser.abort();
+            } catch (Exception ignored) {}
+            packetParser = null;
+        }
+        if (outputStream != null) {
+            try {
+                outputStream.close();
+            } catch (Exception ignored) {}
+            outputStream = null;
+        }
+        if (mSocket != null) {
+            try {
+                mSocket.close();
+            } catch (Exception ignored) {}
+            mSocket = null;
+        }
+        mMessageQueue.clear();
+        if (notifyListener && mRemoteSessionListener != null) {
+            mRemoteSessionListener.onDisconnected();
+        }
+    }
+
+    public synchronized void connect() throws GeneralSecurityException, IOException, InterruptedException, PairingException {
+        cleanup(false);
         try {
             SSLContext sSLContext = SSLContext.getInstance("TLS");
             sSLContext.init(
@@ -79,13 +112,15 @@ public class RemoteSession {
                     new SecureRandom()
             );
             SSLSocketFactory sslSocketFactory = sSLContext.getSocketFactory();
-            SSLSocket sSLSocket = (SSLSocket) sslSocketFactory.createSocket(mHost, mPort);
+            SSLSocket sSLSocket = (SSLSocket) sslSocketFactory.createSocket();
+            sSLSocket.connect(new InetSocketAddress(mHost, mPort), 4000);
             sSLSocket.setNeedClientAuth(true);
             sSLSocket.setUseClientMode(true);
             sSLSocket.setKeepAlive(true);
             sSLSocket.setTcpNoDelay(true);
             sSLSocket.startHandshake();
 
+            mSocket = sSLSocket;
             outputStream = new SynchronizedOutputStream(sSLSocket.getOutputStream());
 
             packetParser = new RemotePacketParser(
@@ -94,7 +129,13 @@ public class RemoteSession {
                     mMessageQueue,
                     new RemoteListener() {
                         @Override public void onConnected() { mRemoteSessionListener.onConnected(); }
-                        @Override public void onDisconnected() {}
+                        @Override public void onDisconnected() {
+                            Log.w(TAG, "RemoteListener: socket disconnected from TV");
+                            socketAlive.set(false);
+                            if (mRemoteSessionListener != null) {
+                                mRemoteSessionListener.onDisconnected();
+                            }
+                        }
                         @Override public void onVolume() {}
                         @Override public void onPerformInputDeviceRole() throws PairingException {}
                         @Override public void onPerformOutputDeviceRole(byte[] gamma) throws PairingException {}
@@ -110,13 +151,20 @@ public class RemoteSession {
 
             packetParser.start();
 
-            waitForMessage();
+            // Wait for initial greeting from TV with timeout
+            Remotemessage.RemoteMessage msg1 = mMessageQueue.poll(4000, TimeUnit.MILLISECONDS);
+            if (msg1 == null) {
+                Log.w(TAG, "Timeout waiting for initial message from TV");
+            }
 
             outputStream.write(mMessageManager.createRemoteConfigure(
                     622, "ROG Strix G531GT_G531GT", "ASUSTeK COMPUTER INC.", 1, "1"));
             outputStream.flush();
 
-            waitForMessage();
+            Remotemessage.RemoteMessage msg2 = mMessageQueue.poll(4000, TimeUnit.MILLISECONDS);
+            if (msg2 == null) {
+                Log.w(TAG, "Timeout waiting for configure response from TV");
+            }
 
             outputStream.write(mMessageManager.createRemoteActive(622));
             outputStream.flush();
@@ -124,23 +172,41 @@ public class RemoteSession {
             socketAlive.set(true);
 
             startMessageReader();
-
-
+            mRemoteSessionListener.onConnected();
 
         } catch (SSLException sslException) {
+            cleanup(false);
             mRemoteSessionListener.onSslError();
+            throw sslException;
         } catch (Exception e) {
+            cleanup(false);
             e.printStackTrace();
             mRemoteSessionListener.onError(e.getMessage());
+            if (e instanceof IOException) throw (IOException) e;
+            if (e instanceof GeneralSecurityException) throw (GeneralSecurityException) e;
+            if (e instanceof InterruptedException) throw (InterruptedException) e;
+            if (e instanceof PairingException) throw (PairingException) e;
+            throw new IOException(e);
+        }
+    }
+
+    public synchronized boolean reconnect() {
+        Log.i(TAG, "reconnect() invoked, host=" + mHost + ", port=" + mPort);
+        try {
+            connect();
+            return socketAlive.get();
+        } catch (Exception e) {
+            Log.e(TAG, "reconnect failed: " + e.getMessage());
+            return false;
         }
     }
 
     private void startMessageReader() {
         new Thread(() -> {
             try {
-                while (socketAlive.get() && !packetParser.isInterrupted()) {
-                    Remotemessage.RemoteMessage message = waitForMessage();
-                    if (message == null) break;
+                while (socketAlive.get() && packetParser != null && !packetParser.isInterrupted()) {
+                    Remotemessage.RemoteMessage message = mMessageQueue.poll(2000, TimeUnit.MILLISECONDS);
+                    if (message == null) continue;
 
                     if (message.hasRemoteImeShowRequest()) {
                         Remotemessage.RemoteImeShowRequest request = message.getRemoteImeShowRequest();
@@ -171,9 +237,6 @@ public class RemoteSession {
                             mVolumeListener.onVolumeChanged(level, maxLevel, muted);
                         }
                     }
-
-
-
                 }
             } catch (Exception e) {
                 Log.e(TAG, "Message reader error: " + e.getMessage());
@@ -195,34 +258,53 @@ public class RemoteSession {
     }
 
     public void attemptToReconnect() {
-        retry++;
-        try {
-            connect();
-        } catch (GeneralSecurityException | IOException | InterruptedException | PairingException e) {
-            mRemoteSessionListener.onError(e.getMessage());
-            e.printStackTrace();
-        }
+        new Thread(this::reconnect).start();
     }
 
     public void abort() {
-        socketAlive.set(false);
-        voiceSessionActive.set(false);
-        syncedVoiceSessionId = -1;
-        if (packetParser != null) packetParser.abort();
+        cleanup(true);
     }
 
     private boolean writeBytes(byte[] data, String callerTag) {
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            new Thread(() -> writeBytesInternal(data, callerTag)).start();
+            return true;
+        }
+        return writeBytesInternal(data, callerTag);
+    }
+
+    private synchronized boolean writeBytesInternal(byte[] data, String callerTag) {
         if (!socketAlive.get()) {
-            Log.w(TAG, callerTag + " skipped: socket not alive");
-            return false;
+            Log.i(TAG, callerTag + ": socket not alive, attempting auto-reconnect...");
+            if (!reconnect()) {
+                Log.w(TAG, callerTag + " skipped: reconnect failed");
+                return false;
+            }
         }
         try {
             outputStream.write(data);
             outputStream.flush();
             return true;
         } catch (IOException e) {
-            Log.e(TAG, callerTag + " failed: " + e.getMessage());
+            Log.e(TAG, callerTag + " failed: " + e.getMessage() + ", attempting auto-reconnect...");
             socketAlive.set(false);
+            if (mRemoteSessionListener != null) {
+                mRemoteSessionListener.onDisconnected();
+            }
+            if (reconnect()) {
+                try {
+                    outputStream.write(data);
+                    outputStream.flush();
+                    Log.i(TAG, callerTag + ": successfully re-sent after reconnect");
+                    return true;
+                } catch (IOException ex) {
+                    Log.e(TAG, callerTag + " retry failed: " + ex.getMessage());
+                    socketAlive.set(false);
+                    if (mRemoteSessionListener != null) {
+                        mRemoteSessionListener.onDisconnected();
+                    }
+                }
+            }
             return false;
         }
     }

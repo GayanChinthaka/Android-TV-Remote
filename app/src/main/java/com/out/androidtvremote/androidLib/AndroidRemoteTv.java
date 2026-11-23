@@ -165,7 +165,17 @@ public class AndroidRemoteTv extends BaseAndroidRemoteTv {
 
     public void sendAppLink(String appLink) {
         Log.i("AndroidRemoteTv", "appLink : " + appLink);
-        mRemoteSession.sendAppCommand(appLink);
+        if (mRemoteSession != null) {
+            new Thread(() -> {
+                try {
+                    mRemoteSession.sendAppCommand(appLink);
+                } catch (Exception e) {
+                    Log.e("AndroidRemoteTv", "sendAppCommand error: " + e.getMessage(), e);
+                }
+            }).start();
+        } else {
+            Log.w("AndroidRemoteTv", "sendAppLink failed: mRemoteSession is null");
+        }
     }
 
     public void sendMessage(Remotemessage.RemoteMessage message) {

@@ -516,7 +516,13 @@ class RemoteViewModel(application: Application) : AndroidViewModel(application),
     // ── App launching ──────────────────────────────────────────────────────────
 
     fun sendAppLink(appLink: String) {
-        app.androidRemoteTv?.sendAppLink(appLink)
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                app.androidRemoteTv?.sendAppLink(appLink)
+            } catch (e: Exception) {
+                android.util.Log.e("RemoteViewModel", "sendAppLink failed", e)
+            }
+        }
     }
 
     fun getAndroidVTV(): AndroidRemoteTv? = app.androidRemoteTv

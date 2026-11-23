@@ -65,6 +65,13 @@ public class RemotePacketParser extends PacketParser {
         }
     }
 
+    @Override
+    protected void onStreamClosed() {
+        if (mRemoteListener != null) {
+            mRemoteListener.onDisconnected();
+        }
+    }
+
     public interface RemotePacketParserListener {
         void onConnected();
     }
