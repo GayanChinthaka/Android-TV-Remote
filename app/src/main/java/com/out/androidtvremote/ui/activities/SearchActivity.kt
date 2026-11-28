@@ -422,10 +422,7 @@ class SearchActivity : AppCompatActivity(),
 
                     override fun onImeShow(text: String, fieldCounter: Int) {
                         Log.d(TAG, "onImeShow: fieldCounter=$fieldCounter")
-                        val app = application as App
-                        app.lastImeText = text
-                        app.lastFieldCounter = fieldCounter
-                        app.onImeShowCallback?.invoke(text, fieldCounter)
+                        (application as App).onTvImeShow(text, fieldCounter)
                     }
 
 
@@ -531,6 +528,7 @@ class SearchActivity : AppCompatActivity(),
                     override fun onDisconnect() {}
                     override fun onImeShow(text: String, fieldCounter: Int) {
                         Log.d(TAG, "reconnect onImeShow: fieldCounter=$fieldCounter")
+                        (application as App).onTvImeShow(text, fieldCounter)
                     }
 
                     override fun onError(error: String) {

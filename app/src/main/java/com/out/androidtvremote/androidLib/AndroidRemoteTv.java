@@ -186,11 +186,19 @@ public class AndroidRemoteTv extends BaseAndroidRemoteTv {
     }
 
     public void sendText(String text, int imeCounter, int fieldCounter) {
+        if (mRemoteSession == null) {
+            Log.w("AndroidRemoteTv", "sendText failed: mRemoteSession is null");
+            return;
+        }
         Log.i("AndroidRemoteTv", "sendText: \"" + text + "\"");
         mRemoteSession.sendText(text, imeCounter, fieldCounter);
     }
 
     public void sendImeEnter() {
+        if (mRemoteSession == null) {
+            Log.w("AndroidRemoteTv", "sendImeEnter failed: mRemoteSession is null");
+            return;
+        }
         mRemoteSession.sendImeEnter();
     }
 

@@ -645,7 +645,9 @@ class MainActivity : AppCompatActivity(), View.OnClickListener {
                             stopKeepAliveService()
                         }
                     }
-                    override fun onImeShow(text: String, fieldCounter: Int) {}
+                    override fun onImeShow(text: String, fieldCounter: Int) {
+                        app?.onTvImeShow(text, fieldCounter)
+                    }
                     override fun onError(error: String) {
                         Timber.tag(TAG).e("AutoReconnect: onError = %s", error)
                         lifecycleScope.launch {

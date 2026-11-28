@@ -77,6 +77,10 @@ class RemoteFragment : Fragment(), View.OnClickListener {
 
     private var tvKeyboard: TvImeKeyboard? = null
     private var keyboardDialog: androidx.appcompat.app.AlertDialog? = null
+    // True while the phone text is changed by code, so the change is not sent to the TV.
+    private var suppressTextSync = false
+    // Counter of the TV text field the phone text belongs to.
+    private var focusedTvField = -1
 
 
 
@@ -385,29 +389,11 @@ class RemoteFragment : Fragment(), View.OnClickListener {
 
         binding.etLiveKeyboard.addTextChangedListener(object : android.text.TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                val text = s ?: return
-                val kb = tvKeyboard ?: return
-                when {
-                    count > 0 && before == 0 -> {
-                        val inserted = text.subSequence(start, start + count).toString()
-                        inserted.forEach { ch ->
-                            kb.sendText(ch.toString())
-                        }
-                    }
-                    count == 0 && before > 0 -> {
-                        repeat(before) { kb.sendBackspace() }
-                    }
-                    count > 0 && before > 0 -> {
-                        repeat(before) { kb.sendBackspace() }
-                        val replaced = text.subSequence(start, start + count).toString()
-                        replaced.forEach { ch ->
-                            kb.sendText(ch.toString())
-                        }
-                    }
-                }
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: android.text.Editable?) {
+                if (suppressTextSync) return
+                tvKeyboard?.syncText(s?.toString().orEmpty())
             }
-            override fun afterTextChanged(s: android.text.Editable?) {}
         })
 
         binding.etLiveKeyboard.setOnEditorActionListener { _, actionId, _ ->
@@ -694,33 +680,47 @@ class RemoteFragment : Fragment(), View.OnClickListener {
     }
 
 
-    // ── ADD this new method ───────────────────────────────────────
     private fun setupKeyboard() {
-        val remoteTv = remoteViewModel.getAndroidVTV() ?: return
+        // Look up the TV on every send: it may connect or reconnect after this view is created.
+        tvKeyboard = TvImeKeyboard { remoteViewModel.getAndroidVTV() }
 
-        // Create keyboard manager once — reuse it
-        tvKeyboard = TvImeKeyboard(remoteTv, viewLifecycleOwner.lifecycleScope)
+        // Until the view state is restored, text changes come from Android, not the user.
+        suppressTextSync = true
 
         val app = requireActivity().application as App
+        focusedTvField = app.lastFieldCounter
 
-        // Restore already-synced field if available
-        if (app.lastFieldCounter != -1) {
-            tvKeyboard?.onImeShow(app.lastImeText, app.lastFieldCounter)
-        }
-
-        // Register for live IME updates from TV
+        // The TV reports a text field when it gets focus, and again after edits.
+        // Only a new field replaces the phone text, so our own edits are not echoed back.
         app.onImeShowCallback = { text, fieldCounter ->
-            Log.d(TAG, "Fragment got onImeShow: text='$text' field=$fieldCounter")
-            tvKeyboard?.onImeShow(text, fieldCounter)
-
             activity?.runOnUiThread {
-                binding.modeToggleGroup.check(R.id.toggle_keyboard)
-                if (binding.etLiveKeyboard.text.toString() != text) {
-                    binding.etLiveKeyboard.setText(text)
-                    binding.etLiveKeyboard.setSelection(text.length)
+                if (_binding != null && fieldCounter != focusedTvField) {
+                    Log.d(TAG, "TV text field focused: field=$fieldCounter")
+                    focusedTvField = fieldCounter
+                    binding.modeToggleGroup.check(R.id.toggle_keyboard)
+                    if (binding.etLiveKeyboard.text?.toString() != text) {
+                        setLiveKeyboardText(text)
+                    }
                 }
             }
         }
+    }
+
+    override fun onViewStateRestored(savedInstanceState: Bundle?) {
+        super.onViewStateRestored(savedInstanceState)
+        // The restored text is what the TV field already holds; do not send it again.
+        val restored = _binding?.etLiveKeyboard?.text?.toString().orEmpty()
+        tvKeyboard?.resetTo(restored)
+        suppressTextSync = false
+    }
+
+    /** Shows the TV field's text on the phone without sending it back to the TV. */
+    private fun setLiveKeyboardText(text: String) {
+        suppressTextSync = true
+        binding.etLiveKeyboard.setText(text)
+        binding.etLiveKeyboard.setSelection(text.length)
+        suppressTextSync = false
+        tvKeyboard?.resetTo(text)
     }
 
     private fun showKeyboardDialog() {
@@ -742,6 +742,8 @@ class RemoteFragment : Fragment(), View.OnClickListener {
 
         val app = activity?.application as? App
         app?.onImeShowCallback = null
+        tvKeyboard?.close()
+        tvKeyboard = null
 
         _binding = null
     }

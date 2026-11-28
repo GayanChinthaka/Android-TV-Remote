@@ -60,11 +60,14 @@ public class RemoteSession {
     private OutputStream outputStream;  // always a SynchronizedOutputStream after connect()
     private PacketParser packetParser;
 
+    // IME counters of the focused TV text field. The TV ignores an IME edit
+    // unless both match the values it last sent us.
     private volatile int syncedImeCounter = -1;
     private volatile int syncedFieldCounter = -1;
-    private volatile int syncedTextInt5 = -1;
-    private volatile String syncedTextLabel = "";
-    private volatile Remotemessage.RemoteAppInfo syncedAppInfo = null;
+    // True once the TV sent the counter in a key inject or show request.
+    // A batch edit then must not overwrite it.
+    private volatile boolean hasImeCounterFromField = false;
+    private volatile boolean hasFieldCounterFromField = false;
 
     public RemoteSession(String host, int port, RemoteSessionListener remoteSessionListener) {
         mMessageQueue = new LinkedBlockingQueue<>();
@@ -141,9 +144,7 @@ public class RemoteSession {
                         @Override public void onPerformOutputDeviceRole(byte[] gamma) throws PairingException {}
                         @Override public void onSessionEnded() {}
                         @Override public void onError(String message) {}
-                        @Override public void onImeShow(Remotemessage.RemoteTextFieldStatus status) {
-                            updateSyncedTextFieldStatus(status);
-                        }
+                        @Override public void onImeShow(Remotemessage.RemoteTextFieldStatus status) {}
                         @Override public void onLog(String message) {}
                         @Override public void sSLException() {}
                     }
@@ -211,21 +212,32 @@ public class RemoteSession {
                     if (message.hasRemoteImeShowRequest()) {
                         Remotemessage.RemoteImeShowRequest request = message.getRemoteImeShowRequest();
                         if (request.hasRemoteTextFieldStatus()) {
-                            updateSyncedTextFieldStatus(request.getRemoteTextFieldStatus());
+                            Remotemessage.RemoteTextFieldStatus status = request.getRemoteTextFieldStatus();
+                            syncedFieldCounter = status.getCounterField();
+                            hasFieldCounterFromField = true;
+                            notifyImeShow(status);
                         }
                     }
 
                     if (message.hasRemoteImeKeyInject()) {
+                        // Sent when a text field gets focus. app_info.counter is
+                        // the IME counter that every edit we send must carry.
                         Remotemessage.RemoteImeKeyInject imeKeyInject = message.getRemoteImeKeyInject();
-                        if (imeKeyInject.hasAppInfo()) syncedAppInfo = imeKeyInject.getAppInfo();
+                        syncedImeCounter = imeKeyInject.getAppInfo().getCounter();
+                        syncedFieldCounter = imeKeyInject.getTextFieldStatus().getCounterField();
+                        hasImeCounterFromField = syncedImeCounter != 0;
+                        hasFieldCounterFromField = syncedFieldCounter != 0;
+                        Log.d(TAG, "IME field focused: imeCounter=" + syncedImeCounter
+                                + " fieldCounter=" + syncedFieldCounter);
                         if (imeKeyInject.hasTextFieldStatus()) {
-                            updateSyncedTextFieldStatus(imeKeyInject.getTextFieldStatus());
+                            notifyImeShow(imeKeyInject.getTextFieldStatus());
                         }
                     }
 
                     if (message.hasRemoteImeBatchEdit()) {
-                        syncedImeCounter = message.getRemoteImeBatchEdit().getImeCounter();
-                        syncedFieldCounter = message.getRemoteImeBatchEdit().getFieldCounter();
+                        Remotemessage.RemoteImeBatchEdit batchEdit = message.getRemoteImeBatchEdit();
+                        if (!hasImeCounterFromField) syncedImeCounter = batchEdit.getImeCounter();
+                        if (!hasFieldCounterFromField) syncedFieldCounter = batchEdit.getFieldCounter();
                     }
                     if (message.hasRemoteSetVolumeLevel()) {
                         Remotemessage.RemoteSetVolumeLevel vol = message.getRemoteSetVolumeLevel();
@@ -245,11 +257,8 @@ public class RemoteSession {
         }, "RemoteSession-Reader").start();
     }
 
-    private void updateSyncedTextFieldStatus(Remotemessage.RemoteTextFieldStatus status) {
-        if (status == null) return;
-        syncedFieldCounter = status.getCounterField();
-        syncedTextInt5 = status.getInt5();
-        syncedTextLabel = status.getLabel();
+    private void notifyImeShow(Remotemessage.RemoteTextFieldStatus status) {
+        if (status == null || mRemoteSessionListener == null) return;
         mRemoteSessionListener.onImeShow(status.getValue(), status.getCounterField());
     }
 
@@ -314,22 +323,18 @@ public class RemoteSession {
         if (ok) Log.i(TAG, "sendCommand: " + remoteKeyCode + " dir=" + remoteDirection);
     }
 
+    /**
+     * Inserts text at the cursor of the focused TV text field.
+     * The counters the TV sent for that field take priority over the given ones.
+     */
     public void sendText(String text, int imeCounter, int fieldCounter) {
-        if (text == null) text = "";
+        if (text == null || text.isEmpty()) return;
         int resolvedIme = syncedImeCounter >= 0 ? syncedImeCounter : Math.max(imeCounter, 0);
         int resolvedField = syncedFieldCounter >= 0 ? syncedFieldCounter : Math.max(fieldCounter, 0);
-        if (!socketAlive.get()) { Log.w(TAG, "sendText skipped: socket not alive"); return; }
-        try {
-            outputStream.write(mMessageManager.createImeText(
-                    text, resolvedIme, resolvedField, syncedTextInt5, syncedTextLabel, syncedAppInfo, false));
-            outputStream.write(mMessageManager.createImeBatchEditCompatV2(text, resolvedIme, resolvedField));
-            outputStream.flush();
-            syncedImeCounter = resolvedIme;
-            syncedFieldCounter = resolvedField;
-        } catch (IOException e) {
-            Log.e(TAG, "sendText failed: " + e.getMessage());
-            socketAlive.set(false);
+        if (syncedFieldCounter < 0) {
+            Log.w(TAG, "sendText: the TV has not reported a text field yet, it may ignore this text");
         }
+        writeBytes(mMessageManager.createImeBatchEditCompatV2(text, resolvedIme, resolvedField), "sendText");
     }
 
     public void sendAppCommand(String appLink) {

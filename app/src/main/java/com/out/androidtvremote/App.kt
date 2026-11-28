@@ -40,6 +40,13 @@ class App : Application() {
     var lastFieldCounter: Int = -1
     var onImeShowCallback: ((String, Int) -> Unit)? = null
 
+    /** Called by every TV connection listener when a text field on the TV gets focus. */
+    fun onTvImeShow(text: String, fieldCounter: Int) {
+        lastImeText = text
+        lastFieldCounter = fieldCounter
+        onImeShowCallback?.invoke(text, fieldCounter)
+    }
+
 
     companion object {
         var app: App? = null

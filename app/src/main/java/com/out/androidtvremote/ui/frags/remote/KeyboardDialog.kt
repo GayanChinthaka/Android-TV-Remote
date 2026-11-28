@@ -23,31 +23,14 @@ object KeyboardDialog {
         val clearButton = dialogView.findViewById<MaterialButton>(R.id.btnKeyboardClear)
         val enterButton = dialogView.findViewById<MaterialButton>(R.id.btnKeyboardEnter)
 
+        // The dialog starts empty, so only text typed here is sent.
+        keyboard.resetTo("")
         editText.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                val text = s ?: return
-                when {
-                    count > 0 && before == 0 -> {
-                        val inserted = text.subSequence(start, start + count).toString()
-                        inserted.forEach { ch ->
-                            keyboard.sendText(ch.toString())
-                        }
-                    }
-                    count == 0 && before > 0 -> {
-                        repeat(before) { keyboard.sendBackspace() }
-                    }
-                    count > 0 && before > 0 -> {
-                        repeat(before) { keyboard.sendBackspace() }
-                        val replaced = text.subSequence(start, start + count).toString()
-                        replaced.forEach { ch ->
-                            keyboard.sendText(ch.toString())
-                        }
-                    }
-                }
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: Editable?) {
+                keyboard.syncText(s?.toString().orEmpty())
             }
-
-            override fun afterTextChanged(s: Editable?) {}
         })
 
         val dialog = MaterialAlertDialogBuilder(activity)

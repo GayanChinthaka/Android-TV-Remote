@@ -1,36 +1,57 @@
 package com.out.androidtvremote.ui.frags.remote
 
+import android.util.Log
 import com.out.androidtvremote.androidLib.AndroidRemoteTv
 import com.out.androidtvremote.androidLib.remote.Remotemessage
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 
-import android.util.Log
-
+/**
+ * Sends what the user types on the phone to the focused text field on the TV.
+ *
+ * The TV is looked up on every send, so typing works even when the TV connected
+ * after this object was created, or reconnected since.
+ * All sends run on one thread, so the TV gets them in the order they were typed.
+ */
 class TvImeKeyboard(
-    private val tv: AndroidRemoteTv,
-    private val scope: CoroutineScope
+    private val tvProvider: () -> AndroidRemoteTv?
 ) {
-    private var imeCounter = 0
-    private var fieldCounter = -1  // -1 = not synced yet
+    private val sender: ExecutorService = Executors.newSingleThreadExecutor { r ->
+        Thread(r, "TvImeKeyboard")
+    }
 
-    fun onImeShow(text: String, tvFieldCounter: Int) {
-        fieldCounter = tvFieldCounter
-        imeCounter = 0
-        Log.d("TvKeyboard", "✅ Synced fieldCounter=$fieldCounter text='$text'")
+    // Text the TV field holds, as far as we know. Only touched on the main thread.
+    private var lastText = ""
+
+    /** Sets the known TV field text without sending anything, e.g. when a new field gets focus. */
+    fun resetTo(text: String) {
+        lastText = text
+    }
+
+    /**
+     * Sends the change from the last known text to [newText]:
+     * deletes the characters after the common prefix, then inserts the rest.
+     */
+    fun syncText(newText: String) {
+        val old = lastText
+        if (old == newText) return
+        lastText = newText
+
+        val prefix = old.commonPrefixWith(newText).length
+        val deletes = old.length - prefix
+        val inserted = newText.substring(prefix)
+        repeat(deletes) { sendBackspace() }
+        if (inserted.isNotEmpty()) sendText(inserted)
     }
 
     fun sendText(text: String) {
-        scope.launch(Dispatchers.IO) {
-            Log.d("TvKeyboard", "sendText: '$text' imeCounter=$imeCounter fieldCounter=$fieldCounter")
-            tv.sendText(text, imeCounter++, fieldCounter)
-        }
+        if (text.isEmpty()) return
+        send("sendText") { it.sendText(text, 0, 0) }
     }
 
     fun sendBackspace() {
-        scope.launch(Dispatchers.IO) {
-            tv.sendCommand(
+        send("sendBackspace") {
+            it.sendCommand(
                 Remotemessage.RemoteKeyCode.KEYCODE_DEL,
                 Remotemessage.RemoteDirection.SHORT
             )
@@ -38,10 +59,30 @@ class TvImeKeyboard(
     }
 
     fun sendEnter() {
-        scope.launch(Dispatchers.IO) {
-            tv.sendImeEnter()
+        send("sendEnter") { it.sendImeEnter() }
+    }
+
+    fun close() {
+        sender.shutdown()
+    }
+
+    private fun send(tag: String, action: (AndroidRemoteTv) -> Unit) {
+        if (sender.isShutdown) return
+        sender.execute {
+            val tv = tvProvider()
+            if (tv == null) {
+                Log.w(TAG, "$tag skipped: not connected to a TV")
+                return@execute
+            }
+            try {
+                action(tv)
+            } catch (e: Exception) {
+                Log.e(TAG, "$tag failed: ${e.message}")
+            }
         }
     }
 
-    fun isReady(): Boolean = fieldCounter >= 0
+    private companion object {
+        const val TAG = "TvKeyboard"
+    }
 }
