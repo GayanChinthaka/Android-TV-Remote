@@ -58,7 +58,7 @@ Built with love by the **Outofcontext Team** 🇮🇳, and now **completely open
   </tr>
   <tr>
     <td align="center">🎵</td>
-    <td><b>Media Casting</b> — Cast music, videos & photos from your phone to your TV</td>
+    <td><b>Media Controls</b> — Play, pause, rewind, fast-forward and volume for what is playing on the TV</td>
   </tr>
   <tr>
     <td align="center">🔢</td>
@@ -87,8 +87,6 @@ Built with love by the **Outofcontext Team** 🇮🇳, and now **completely open
   &nbsp;
   <img src="android-tv-remote-ss/2.png" width="180" alt="Device Search" />
   &nbsp;
-  <img src="android-tv-remote-ss/3.png" width="180" alt="Cast Screen" />
-  &nbsp;
   <img src="android-tv-remote-ss/4.png" width="180" alt="Settings Screen" />
 </div>
 
@@ -101,10 +99,9 @@ Built with love by the **Outofcontext Team** 🇮🇳, and now **completely open
 | Language | **Kotlin** |
 | UI | **Material Design 3** · View Binding · Navigation Component |
 | Connectivity | **Android TV Remote Protocol** (TLS/mDNS) · ConnectSDK |
-| Networking | OkHttp · Retrofit · Ktor · NanoHTTPD |
+| Updates | GitHub Releases API (in-app update check) |
 | Async | Kotlin Coroutines · Flow · LiveData |
 | DI Pattern | Manual singleton repositories |
-| Media Casting | ConnectSDK · ExoPlayer |
 | Minimum SDK | Android 7.0 (API 24) |
 | Target SDK | Android 15 (API 35) |
 
@@ -139,10 +136,10 @@ androidtvremote/
 │   ├── src/main/
 │   │   ├── java/com/out/androidtvremote/
 │   │   │   ├── androidLib/        # Android TV pairing & remote protocol
-│   │   │   ├── services/          # KeepAlive & Cast foreground services
+│   │   │   ├── services/          # KeepAlive foreground service
 │   │   │   ├── ui/
 │   │   │   │   ├── activities/    # MainActivity, SplashActivity, SearchActivity…
-│   │   │   │   └── frags/         # Remote, Cast, Apps, Settings fragments
+│   │   │   │   └── frags/         # Remote and Settings fragments
 │   │   │   ├── utils/             # Helpers, constants, QuickAccess
 │   │   │   └── views/             # Custom DpadView
 │   │   └── res/                   # Layouts, drawables, strings, themes

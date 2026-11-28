@@ -14,18 +14,9 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="com.amazon.whisperlink.ACCESS_HDMI_SERVICE_ADVANCED" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <!--    for cast purpose only -->
-    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
-    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
-    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
-    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
-    <uses-permission
-        android:name="android.permission.READ_EXTERNAL_STORAGE"
-        android:maxSdkVersion="32" />
 
     <!-- Block the advertising ID permission even if a library tries to merge it in -->
     <uses-permission
@@ -109,14 +100,6 @@
         <activity
             android:name=".ui.activities.WelcomeActivity"
             android:screenOrientation="portrait" />
-        <activity
-            android:name=".ui.activities.player.CastPlayerActivity"
-            android:screenOrientation="portrait" />
-
-        <service
-            android:name=".services.CastService"
-            android:exported="false"
-            android:foregroundServiceType="mediaPlayback" />
 
         <service
             android:name=".services.KeepAliveService"

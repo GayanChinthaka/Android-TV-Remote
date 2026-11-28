@@ -8,7 +8,6 @@
     <!-- ── Primitives that invert in dark mode ─────────────── -->
     <!-- @color/black is used in drawables/icons; in dark mode it becomes white -->
     <color name="black">#FFFFFFFF</color>
-    <color name="shimmer_highlight_color">#2E4A32</color>
 
     <!-- Power icon -->
     <color name="power_connected_green">#81C784</color>

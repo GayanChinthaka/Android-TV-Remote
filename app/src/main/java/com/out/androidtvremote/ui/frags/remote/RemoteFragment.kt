@@ -9,12 +9,14 @@ import android.os.Build
 import android.os.Bundle
 import android.text.TextUtils
 import android.util.Log
+import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.view.WindowManager
+import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.Toast
 import android.os.Handler
@@ -303,19 +305,23 @@ class RemoteFragment : Fragment(), View.OnClickListener {
     }
 
     private fun setupButtonListeners() {
-        // Volume controls
-        binding.btnVolUp.setOnClickListener {
+        // Volume controls, in the Remote tab and the Media tab
+        val volumeUp = View.OnClickListener {
             performHaptic(it)
             checkConnectionAndExecute {
                 remoteViewModel.volumeUp()
             }
         }
-        binding.btnVolDown.setOnClickListener {
+        val volumeDown = View.OnClickListener {
             performHaptic(it)
             checkConnectionAndExecute {
                 remoteViewModel.volumeDown()
             }
         }
+        binding.btnVolUp.setOnClickListener(volumeUp)
+        binding.btnVolDown.setOnClickListener(volumeDown)
+        binding.btnMediaVolUp.setOnClickListener(volumeUp)
+        binding.btnMediaVolDown.setOnClickListener(volumeDown)
 
         // Center navigation controls
         binding.btnHome.setOnClickListener { 
@@ -381,7 +387,11 @@ class RemoteFragment : Fragment(), View.OnClickListener {
             updateMuteButtonState()
         }
 
-        // Live Keyboard Mode controls (Clean: only Clear button + text input)
+        // Keyboard tab: text field, Search and Clear
+        binding.btnKbSearch.setOnClickListener {
+            performHaptic(it)
+            submitTvSearch()
+        }
         binding.btnKbClear.setOnClickListener {
             performHaptic(it)
             binding.etLiveKeyboard.text?.clear()
@@ -396,14 +406,33 @@ class RemoteFragment : Fragment(), View.OnClickListener {
             }
         })
 
-        binding.etLiveKeyboard.setOnEditorActionListener { _, actionId, _ ->
-            if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_DONE) {
-                checkConnectionAndExecute { tvKeyboard?.sendEnter() }
-                true
-            } else {
-                false
+        // The phone keyboard shows a Search key. Some keyboards report another action,
+        // or only an Enter key event, so treat all of them as Search.
+        binding.etLiveKeyboard.setOnEditorActionListener { _, actionId, event ->
+            val isAction = actionId == EditorInfo.IME_ACTION_SEARCH ||
+                actionId == EditorInfo.IME_ACTION_DONE ||
+                actionId == EditorInfo.IME_ACTION_GO ||
+                actionId == EditorInfo.IME_ACTION_SEND
+            val isEnterKey = actionId == EditorInfo.IME_NULL &&
+                event?.keyCode == KeyEvent.KEYCODE_ENTER
+            when {
+                isAction -> {
+                    submitTvSearch()
+                    true
+                }
+                // Consume both halves of the Enter key, but submit only once.
+                isEnterKey -> {
+                    if (event?.action == KeyEvent.ACTION_DOWN) submitTvSearch()
+                    true
+                }
+                else -> false
             }
         }
+    }
+
+    /** Presses Enter in the focused TV text field, which runs the search in TV apps. */
+    private fun submitTvSearch() {
+        checkConnectionAndExecute { tvKeyboard?.sendEnter() }
     }
 
     private fun performHaptic(view: View) {

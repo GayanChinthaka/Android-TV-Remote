@@ -18,8 +18,6 @@
     <color name="white">#FFFFFFFF</color>
     <color name="transparent">#00000000</color>
 
-    <!-- ── Shimmer ───────────────────────────────────────────── -->
-    <color name="shimmer_highlight_color">#C8E6C9</color>
 
     <!-- ── Semantic / functional colors ──────────────────────── -->
     <!-- Power icon: connected = green, disconnected = red -->

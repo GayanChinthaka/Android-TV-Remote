@@ -168,15 +168,6 @@ class SettingsFragment : PreferenceFragmentCompat(),
         when (key) {
             // Vibrates only when the setting was just turned on, so the user feels it.
             Haptics.PREF_HAPTIC_FEEDBACK -> context?.let { Haptics.keyPress(it) }
-            "local_media_server" -> {
-                val isEnabled = sharedPreferences?.getBoolean("local_media_server", true) ?: true
-                val app = requireActivity().application as App
-                if (!isEnabled) {
-                    app.stopLocalMediaServer()
-                } else {
-                    app.ensureLocalMediaServer()
-                }
-            }
             "app_theme" -> {
                 val themePref = sharedPreferences?.getString("app_theme", "system") ?: "system"
                 when (themePref) {

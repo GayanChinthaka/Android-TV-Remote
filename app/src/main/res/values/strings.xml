@@ -25,21 +25,5 @@
     <string name="welcome_button">Continue</string>
     <string name="welcome_description">Easily control your Android TV using Wi-Fi and enjoy a seamless remote experience.</string>
     <string name="welcome_title">Control your Android TV from your Android device</string>
-    <string name="playing_notification_description">The playing notification provides actions for play/pause etc.</string>
-    <string name="playing_notification_name">Playing notification</string>
-    <string name="action_play_pause">Play/Pause</string>
-    <string name="action_cancel">Cancel</string>
-    <string name="no_images_found">No Images Found</string>
-    <string name="no_images_description">There are no images available on your device</string>
-
-
-    <!-- Video strings -->
-    <string name="no_videos_found">No Videos Found</string>
-    <string name="no_videos_description">There are no videos available on your device</string>
-
-    <!-- Audio strings -->
-    <string name="no_audio_found">No Audio Files Found</string>
-    <string name="no_audio_description">There are no audio files available on your device</string>
-    <string name="dialog_casting_progress">Casting to Android TV...</string>
 
 </resources>

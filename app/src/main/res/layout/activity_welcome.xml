@@ -47,7 +47,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:text="Use remote, keyboard, casting, and playback controls from one place."
+            android:text="Use remote, keyboard and media controls from one place."
             android:textColor="?attr/colorOnSurfaceVariant" />
 
         <Button

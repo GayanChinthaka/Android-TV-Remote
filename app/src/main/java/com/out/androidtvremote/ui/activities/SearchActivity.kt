@@ -55,7 +55,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
 
 
 /**
@@ -79,7 +78,6 @@ class SearchActivity : AppCompatActivity(),
 
 
     private val searchDeviceViewModel: SearchDeviceViewModel by viewModels()
-    private var baseOkHttpClient: OkHttpClient? = null
     private var connectivityReceiver: CheckConnectionReceiver? = null
 
 
@@ -134,7 +132,6 @@ class SearchActivity : AppCompatActivity(),
 
     @SuppressLint("UseSupportActionBar")
     private fun setupSharedPreferences() {
-        baseOkHttpClient = OkHttpClient()
 
         sharedPreferences = getSharedPreferences("my_prefs", Context.MODE_PRIVATE)
 //        // Initialize myPreferences for Android TV pairing state
@@ -307,11 +304,6 @@ class SearchActivity : AppCompatActivity(),
                 val app = application as App
                 app.androidRemoteTv?.abort()
                 app.androidRemoteTv = null
-                // Clear casting state and hide mini player
-                Constant.isCasting.postValue(false)
-                Constant.isPlaying.postValue(false)
-                // Stop the cast notification service
-                stopService(Intent(this, com.out.androidtvremote.services.CastService::class.java))
             }
             .setNegativeButton("Cancel") { dialog, _ -> dialog.dismiss() }
             .create().show()

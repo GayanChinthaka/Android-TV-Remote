@@ -1,8 +1,6 @@
 package com.out.androidtvremote.ui.activities
 
 import android.Manifest
-import android.animation.ObjectAnimator
-import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
@@ -11,11 +9,8 @@ import android.graphics.PorterDuff
 import android.net.ConnectivityManager
 import android.os.Build
 import android.os.Bundle
-import android.util.Log
 import android.view.Menu
 import android.view.MenuItem
-import android.view.View
-import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
@@ -25,32 +20,20 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
-import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavController
 import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.ui.NavigationUI
 import androidx.navigation.ui.setupWithNavController
-import coil.load
 import com.connectsdk.device.ConnectableDevice
-import com.connectsdk.service.capability.MediaControl
-import com.connectsdk.service.capability.MediaControl.DurationListener
-import com.connectsdk.service.capability.MediaControl.PlayStateListener
-import com.connectsdk.service.capability.MediaControl.PositionListener
-import com.connectsdk.service.command.ServiceCommandError
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.out.androidtvremote.App
 import com.out.androidtvremote.R
 import com.out.androidtvremote.databinding.ActivityMainBinding
-import com.out.androidtvremote.ui.activities.player.CastPlayerActivity
-import com.out.androidtvremote.ui.frags.cast.data.MediaType
 import com.out.androidtvremote.utils.AppUpdater
 import com.out.androidtvremote.utils.Constant
-import com.out.androidtvremote.utils.getAudioImage
-import com.out.androidtvremote.utils.getVideoThumbnail
 import com.out.androidtvremote.androidLib.remote.Remotemessage
-import com.out.androidtvremote.services.CastService
 import com.out.androidtvremote.services.KeepAliveService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -58,11 +41,7 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 
 
-class MainActivity : AppCompatActivity(), View.OnClickListener {
-
-    companion object {
-        var castFragsNumbers = MutableLiveData<String>("0")
-    }
+class MainActivity : AppCompatActivity() {
 
     var TAG = "ATV${MainActivity::class.simpleName}"
 
@@ -75,7 +54,6 @@ class MainActivity : AppCompatActivity(), View.OnClickListener {
 
     private lateinit var connectivityManager: ConnectivityManager
     private lateinit var navController: NavController
-    private var mediaType: MediaType? = null
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -137,33 +115,7 @@ class MainActivity : AppCompatActivity(), View.OnClickListener {
         navController.addOnDestinationChangedListener { _, destination, _ ->
             Timber.tag(TAG).d("Destination %s", destination.label)
             when (destination.id) {
-                R.id.videoFragment -> {
-                    Timber.tag(TAG).d("Hiding Bottom navigation")
-                    showBottomNavigation(false)
-                    supportActionBar?.title = "Cast Video"
-                    supportActionBar?.setDisplayShowHomeEnabled(true)
-                    supportActionBar?.setDisplayHomeAsUpEnabled(true)
-                }
-
-                R.id.audioFragment -> {
-                    Timber.tag(TAG).d("Hiding Bottom navigation")
-                    showBottomNavigation(false)
-                    supportActionBar?.title = "Cast Audio"
-                    supportActionBar?.setDisplayShowHomeEnabled(true)
-                    supportActionBar?.setDisplayHomeAsUpEnabled(true)
-                }
-
-                R.id.photoFragment -> {
-                    Timber.tag(TAG).d("Hiding Bottom navigation")
-                    showBottomNavigation(false)
-                    supportActionBar?.title = "Cast Photo"
-                    supportActionBar?.setDisplayShowHomeEnabled(true)
-                    supportActionBar?.setDisplayHomeAsUpEnabled(true)
-                }
-
                 R.id.navigation_home -> {
-                    Timber.tag(TAG).d("Showing Bottom navigation")
-                    showBottomNavigation(true)
                     if (Constant.isConnected.value == true) {
                         Timber.tag(TAG).d("onCreate: it's connected")
                         supportActionBar?.title = Constant.connectedDeviceName.value
@@ -171,37 +123,14 @@ class MainActivity : AppCompatActivity(), View.OnClickListener {
                         Timber.tag(TAG).d("onCreate: it's not connected")
                         supportActionBar?.title = resources.getString(R.string.app_name)
                     }
-                    supportActionBar?.setDisplayShowHomeEnabled(false)
-                    supportActionBar?.setDisplayHomeAsUpEnabled(false)
-                }
-
-
-                R.id.navigation_cast -> {
-                    Timber.tag(TAG).d("Showing Bottom navigation")
-                    showBottomNavigation(true)
-                    supportActionBar?.title = "Cast"
-                    supportActionBar?.setDisplayShowHomeEnabled(false)
-                    supportActionBar?.setDisplayHomeAsUpEnabled(false)
                 }
 
                 R.id.navigation_settings -> {
-                    Timber.tag(TAG).d("Showing Bottom navigation")
-                    showBottomNavigation(true)
                     supportActionBar?.title = "Settings"
-                    supportActionBar?.setDisplayShowHomeEnabled(false)
-                    supportActionBar?.setDisplayHomeAsUpEnabled(false)
-
                 }
-
-                else -> {
-                    Timber.tag(TAG).d("Showing Bottom navigation")
-                    showBottomNavigation(true)
-                    supportActionBar?.setDisplayShowHomeEnabled(false)
-                    supportActionBar?.setDisplayHomeAsUpEnabled(false)
-                }
-
             }
-            // No ads
+            supportActionBar?.setDisplayShowHomeEnabled(false)
+            supportActionBar?.setDisplayHomeAsUpEnabled(false)
         }
 
         binding.navView.setOnItemReselectedListener {
@@ -213,86 +142,7 @@ class MainActivity : AppCompatActivity(), View.OnClickListener {
         }
 
 
-        //LiveData
-        Constant.isCasting.observe(this@MainActivity) {
-            if (it) {
-                // Show mini player when casting starts
-                binding.llMiniPlayer.visibility = View.VISIBLE
-                
-                mediaType = MediaType.fromString(
-                    Constant.currentCastMediaItem.value?.mimeType?.substringBefore("/")
-                )
-
-                Timber.tag(TAG).d("onCreate: miniPlayer mimeType - %s", mediaType)
-                binding.miniPlayerTitle.text = Constant.currentCastMediaItem.value?.title
-
-                when (mediaType) {
-
-                    MediaType.VIDEO -> {
-                        binding.miniPlayerPlayPauseButton.visibility = View.VISIBLE
-                        binding.progressBar.visibility = View.VISIBLE
-                        binding.image.load(
-                            getVideoThumbnail(
-                                Constant.currentCastMediaItem.value?.path ?: ""
-                            )
-                        ) {
-                            crossfade(true)
-                            placeholder(R.drawable.ic_cast_video)
-                        }
-                        updateMediaSliderProgress()
-                    }
-
-                    MediaType.IMAGE -> {
-                        binding.miniPlayerPlayPauseButton.visibility = View.GONE
-                        binding.progressBar.visibility = View.GONE
-                        binding.image.load(Constant.currentCastMediaItem.value?.path)
-
-                    }
-
-                    MediaType.AUDIO -> {
-                        try {
-                            binding.miniPlayerPlayPauseButton.visibility = View.VISIBLE
-                            binding.progressBar.visibility = View.VISIBLE
-                            val artistImage =
-                                getAudioImage(Constant.currentCastMediaItem.value?.path!!)
-                            if (artistImage != null) {
-                                binding.image.load(artistImage) {
-                                    crossfade(true)
-                                }
-                            } else {
-                                binding.image.load(R.drawable.ic_music) {
-                                    crossfade(true)
-                                }
-                            }
-                            updateMediaSliderProgress()
-                        } catch (e: Exception) {
-                            Timber.tag(TAG).e("onBindViewHolder: %s", e.message)
-                        }
-                    }
-
-                    else -> {
-                        Timber.tag(TAG).e("setupUI: Invalid media type ")
-                    }
-                }
-
-
-            } else {
-                // Hide mini player when casting stops
-                binding.llMiniPlayer.visibility = View.GONE
-            }
-        }
-
-
-        setupListeners()
         setupObservers()
-
-        // Keep mini-player play/pause icon in sync with the CastService play state.
-        Constant.isPlaying.observe(this@MainActivity) { playing ->
-            if (Constant.isCasting.value == true) {
-                val iconRes = if (playing) R.drawable.ic_pause else R.drawable.ic_play
-                binding.miniPlayerPlayPauseButton.setImageResource(iconRes)
-            }
-        }
 
         // Offer a new GitHub release, at most once a day (Settings > Updater > Check Automatically).
         lifecycleScope.launch {
@@ -341,13 +191,6 @@ class MainActivity : AppCompatActivity(), View.OnClickListener {
 
 
 
-
-
-    private fun setupListeners() {
-        binding.llMiniPlayer.setOnClickListener(this)
-        binding.miniPlayerPlayPauseButton.setOnClickListener(this)
-        binding.actionStop.setOnClickListener(this)
-    }
 
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
@@ -418,19 +261,6 @@ class MainActivity : AppCompatActivity(), View.OnClickListener {
         }
     }
 
-
-    private fun showBottomNavigation(isShow: Boolean) {
-        if (isShow) {
-            binding.navView.visibility = View.VISIBLE
-            if (Constant.isCasting.value == true) {
-                binding.llMiniPlayer.visibility = View.VISIBLE
-            }
-        } else {
-            binding.navView.visibility = View.GONE
-            binding.llMiniPlayer.visibility = View.GONE
-
-        }
-    }
 
     private var hasAttemptedAutoConnectThisSession = false
 
@@ -739,106 +569,6 @@ class MainActivity : AppCompatActivity(), View.OnClickListener {
     }
 
 
-
-    override fun onClick(view: View?) {
-        when (view?.id) {
-
-            R.id.ll_mini_player -> {
-                startActivity(Intent(this@MainActivity, CastPlayerActivity::class.java))
-            }
-
-            R.id.actionStop -> {
-                // Tell the CastService to stop — it will update isCasting, isPlaying,
-                // stop the TV media, and remove the notification.
-                stopCastingSession()
-            }
-
-            R.id.miniPlayerPlayPauseButton -> {
-                // Route through CastService so notification icon stays in sync too.
-                if (Constant.connectableDevice?.isConnected == true && Constant.connectableDevice != null) {
-                    val toggleIntent = Intent(this, CastService::class.java).apply {
-                        action = CastService.ACTION_TOGGLE_PAUSE
-                    }
-                    startService(toggleIntent)
-                }
-            }
-        }
-    }
-
-    private fun stopCastingSession() {
-        val stopIntent = Intent(this, CastService::class.java).apply {
-            action = CastService.ACTION_QUIT
-        }
-        startService(stopIntent)
-        binding.llMiniPlayer.visibility = View.GONE
-    }
-
-    private fun updateMediaSliderProgress() {
-        lifecycleScope.launch {
-            Constant.connectableDevice?.mediaControl?.getPosition(object :
-                PositionListener {
-                override fun onError(error: ServiceCommandError?) {
-                    Timber.tag(TAG).e("onError: ")
-                }
-
-                override fun onSuccess(position: Long?) {
-                    Constant.connectableDevice?.mediaControl?.getDuration(object :
-                        DurationListener {
-                        override fun onError(error: ServiceCommandError?) {
-                            Timber.tag(TAG).e("onError: getDuration ")
-                        }
-
-                        override fun onSuccess(duration: Long?) {
-
-                            binding.progressBar.progress = position?.toInt()!!
-                            // Update play/pause button state
-                            updatePlayPauseButtonState()
-                        }
-
-                    })
-
-
-                }
-
-            })
-        }
-    }
-
-
-
-    private fun updatePlayPauseButtonState() {
-        lifecycleScope.launch {
-
-            try {
-                Constant.connectableDevice?.mediaControl?.getPlayState(object :
-                    PlayStateListener {
-                    override fun onError(error: ServiceCommandError?) {
-                        Timber.tag(TAG).e("onError: ")
-                    }
-
-                    override fun onSuccess(playState: MediaControl.PlayStateStatus?) {
-                        when (playState) {
-                            MediaControl.PlayStateStatus.Playing -> {
-                                binding.miniPlayerPlayPauseButton.setImageResource(R.drawable.ic_pause)
-                            }
-
-
-                            MediaControl.PlayStateStatus.Paused -> {
-                                binding.miniPlayerPlayPauseButton.setImageResource(R.drawable.ic_play)
-                            }
-
-                            else -> {
-                                Timber.tag(TAG).d("onSuccess: ")
-                            }
-                        }
-                    }
-                })
-            } catch (e: Exception) {
-                Timber.tag(TAG).e("updatePlayPauseButtonState: %s", e.message)
-            }
-
-        }
-    }
 
     private fun showExitDialog() {
         val builder = MaterialAlertDialogBuilder(this)

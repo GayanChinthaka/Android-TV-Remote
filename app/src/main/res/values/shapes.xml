@@ -20,11 +20,6 @@
         <item name="cornerSize">24dp</item>
     </style>
 
-    <style name="ShapeAppearance.App.Feature" parent="">
-        <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">20dp</item>
-    </style>
-
     <style name="ShapeAppearance.App.Cutout" parent="">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">20dp</item>

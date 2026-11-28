@@ -482,49 +482,75 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:layout_marginBottom="16dp"
-                        android:text="Type directly on your phone to send text to TV"
+                        android:text="Type on your phone. Tap Search to run it on the TV."
                         android:textColor="?attr/colorOnSurfaceVariant"
                         style="@style/TextAppearance.Material3.BodySmall" />
 
-                    <!-- Live Typing Input Field + Clear Button on the Right -->
+                    <!-- Text field, full width -->
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/keyboardInputLayoutLive"
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:hint="Type here to send to TV"
+                        app:boxCornerRadiusBottomEnd="18dp"
+                        app:boxCornerRadiusBottomStart="18dp"
+                        app:boxCornerRadiusTopEnd="18dp"
+                        app:boxCornerRadiusTopStart="18dp"
+                        app:startIconDrawable="@drawable/ic_keyboard"
+                        app:startIconTint="?attr/colorOnSurfaceVariant">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etLiveKeyboard"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:imeOptions="actionSearch"
+                            android:inputType="text"
+                            android:maxLines="1"
+                            android:minHeight="64dp"
+                            android:textSize="18sp" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <!-- Search · Clear, below the field -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical">
+                        android:layout_marginTop="14dp"
+                        android:orientation="horizontal">
 
-                        <com.google.android.material.textfield.TextInputLayout
-                            android:id="@+id/keyboardInputLayoutLive"
-                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_kb_search"
+                            style="@style/Widget.Material3.Button"
                             android:layout_width="0dp"
-                            android:layout_height="wrap_content"
+                            android:layout_height="52dp"
+                            android:layout_marginEnd="6dp"
                             android:layout_weight="1"
-                            android:hint="Type here to send to TV..."
-                            app:boxCornerRadiusBottomEnd="16dp"
-                            app:boxCornerRadiusBottomStart="16dp"
-                            app:boxCornerRadiusTopEnd="16dp"
-                            app:boxCornerRadiusTopStart="16dp"
-                            app:endIconMode="clear_text">
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:text="Search"
+                            android:textSize="15sp"
+                            app:cornerRadius="16dp"
+                            app:icon="@drawable/ic_search"
+                            app:iconGravity="textStart"
+                            app:iconPadding="8dp"
+                            app:iconSize="20dp" />
 
-                            <com.google.android.material.textfield.TextInputEditText
-                                android:id="@+id/etLiveKeyboard"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:imeOptions="actionDone"
-                                android:inputType="text"
-                                android:maxLines="1"
-                                android:textSize="17sp" />
-                        </com.google.android.material.textfield.TextInputLayout>
-
-                        <!-- Clear button to the far right -->
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btn_kb_clear"
                             style="@style/Widget.Material3.Button.TonalButton"
-                            android:layout_width="wrap_content"
-                            android:layout_height="56dp"
-                            android:layout_marginStart="10dp"
+                            android:layout_width="0dp"
+                            android:layout_height="52dp"
+                            android:layout_marginStart="6dp"
+                            android:layout_weight="1"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
                             android:text="Clear"
-                            android:textSize="13sp" />
+                            android:textSize="15sp"
+                            app:cornerRadius="16dp"
+                            app:icon="@drawable/ic_close"
+                            app:iconGravity="textStart"
+                            app:iconPadding="8dp"
+                            app:iconSize="20dp" />
 
                     </LinearLayout>
 
@@ -647,6 +673,73 @@
                             app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Full" />
 
                     </LinearLayout>
+
+                    <!-- Volume: [-] speaker [+] -->
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/card_media_volume"
+                        style="@style/Widget.Material3.CardView.Outlined"
+                        android:layout_width="wrap_content"
+                        android:layout_height="52dp"
+                        android:layout_marginTop="24dp"
+                        app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
+                        app:cardCornerRadius="26dp"
+                        app:cardElevation="0dp"
+                        app:strokeColor="?attr/colorOutlineVariant"
+                        app:strokeWidth="1dp">
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="match_parent"
+                            android:gravity="center"
+                            android:orientation="horizontal"
+                            android:paddingHorizontal="4dp">
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btn_media_vol_down"
+                                style="@style/Widget.Material3.Button.IconButton"
+                                android:layout_width="64dp"
+                                android:layout_height="match_parent"
+                                android:contentDescription="Volume Down"
+                                android:insetLeft="0dp"
+                                android:insetTop="0dp"
+                                android:insetRight="0dp"
+                                android:insetBottom="0dp"
+                                android:minHeight="0dp"
+                                android:padding="0dp"
+                                app:icon="@drawable/ic_remove"
+                                app:iconGravity="textStart"
+                                app:iconPadding="0dp"
+                                app:iconSize="22dp"
+                                app:iconTint="?attr/colorOnSurface" />
+
+                            <ImageView
+                                android:layout_width="20dp"
+                                android:layout_height="20dp"
+                                android:layout_marginHorizontal="8dp"
+                                android:importantForAccessibility="no"
+                                android:src="@drawable/ic_volume"
+                                app:tint="?attr/colorOnSurfaceVariant" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btn_media_vol_up"
+                                style="@style/Widget.Material3.Button.IconButton"
+                                android:layout_width="64dp"
+                                android:layout_height="match_parent"
+                                android:contentDescription="Volume Up"
+                                android:insetLeft="0dp"
+                                android:insetTop="0dp"
+                                android:insetRight="0dp"
+                                android:insetBottom="0dp"
+                                android:minHeight="0dp"
+                                android:padding="0dp"
+                                app:icon="@drawable/ic_add"
+                                app:iconGravity="textStart"
+                                app:iconPadding="0dp"
+                                app:iconSize="22dp"
+                                app:iconTint="?attr/colorOnSurface" />
+
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
 
                     <!-- Secondary Media Controls: Stop · Mute -->
                     <LinearLayout

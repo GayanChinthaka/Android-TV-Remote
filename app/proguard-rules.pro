@@ -109,14 +109,8 @@
 -dontwarn java.lang.management.RuntimeMXBean
 -dontwarn android.media.LoudnessCodecController
 -dontwarn android.media.LoudnessCodecController$OnLoudnessCodecUpdateListener
--dontwarn okhttp3.internal.annotations.EverythingIsNonNull
 -dontwarn com.facebook.infer.annotation.**
 -dontwarn com.sun.nio.file.SensitivityWatchEventModifier
 
-# ── Gson ─────────────────────────────────────────────────────────────────────
 -keepattributes *Annotation*
 -dontwarn sun.misc.**
--keep class com.google.gson.** { *; }
--keep class * implements com.google.gson.TypeAdapterFactory
--keep class * implements com.google.gson.JsonSerializer
--keep class * implements com.google.gson.JsonDeserializer

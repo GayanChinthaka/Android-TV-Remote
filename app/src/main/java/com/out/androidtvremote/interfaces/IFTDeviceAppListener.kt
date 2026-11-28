@@ -7,10 +7,6 @@ interface IFTDeviceAppListener {
         fun onItemSearchClickListener(item: T)
     }
 
-    interface onCastItemClickListener<T>{
-        fun onCastItemClick(item : T)
-    }
-
 
 
 
