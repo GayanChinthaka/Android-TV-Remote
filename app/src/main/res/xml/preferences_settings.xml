@@ -71,66 +71,30 @@
 
     </androidx.preference.PreferenceCategory>
 
-    <!-- More -->
+    <!-- Updater -->
     <androidx.preference.PreferenceCategory
         app:iconSpaceReserved="false"
-        app:title="@string/more">
+        app:title="Updater">
 
         <androidx.preference.Preference
+            app:key="check_for_updates"
             app:iconSpaceReserved="false"
-            app:key="feedback"
-            app:title="@string/feedback" />
+            app:title="Check for Updates"
+            app:summary="Look for a new version on GitHub" />
 
-        <androidx.preference.Preference
+        <androidx.preference.SwitchPreferenceCompat
+            app:key="auto_check_updates"
             app:iconSpaceReserved="false"
-            app:key="share"
-            app:title="@string/share" />
-
-        <androidx.preference.Preference
-            app:iconSpaceReserved="false"
-            app:key="rate_us"
-            app:title="@string/more_apps" />
+            app:title="Check Automatically"
+            app:summary="Look for a new version once a day when the app opens"
+            app:defaultValue="true" />
 
     </androidx.preference.PreferenceCategory>
 
-    <!-- Privacy & Security -->
+    <!-- About -->
     <androidx.preference.PreferenceCategory
         app:iconSpaceReserved="false"
-        app:title="@string/privacy_and_security">
-
-        <androidx.preference.Preference
-            app:iconSpaceReserved="false"
-            app:title="@string/privacy_policy">
-            <intent
-                android:action="android.intent.action.VIEW"
-                android:data="https://outofcontext.me/remotto/privacy/" />
-        </androidx.preference.Preference>
-
-    </androidx.preference.PreferenceCategory>
-
-    <!-- Open Source -->
-    <androidx.preference.PreferenceCategory
-        app:iconSpaceReserved="false"
-        app:title="Open Source">
-
-        <androidx.preference.Preference
-            app:key="open_source_info"
-            app:iconSpaceReserved="false"
-            app:selectable="false"
-            app:title="Completely Free &amp; Open Source"
-            app:summary="This application is now completely free and open-source. All features are available without ads or subscriptions. Thank you for using and supporting this project!" />
-
-        <androidx.preference.Preference
-            app:key="github_repo"
-            app:iconSpaceReserved="false"
-            app:title="GitHub Repository"
-            app:summary="View the source code, contribute, or report an issue." />
-
-        <androidx.preference.Preference
-            app:key="app_license"
-            app:iconSpaceReserved="false"
-            app:title="License"
-            app:summary="Released under the MIT License." />
+        app:title="About">
 
         <androidx.preference.Preference
             app:key="app_version"

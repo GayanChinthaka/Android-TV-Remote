@@ -9,7 +9,6 @@ import android.os.Build
 import android.os.Bundle
 import android.text.TextUtils
 import android.util.Log
-import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
@@ -48,8 +47,10 @@ import kotlinx.coroutines.withContext
 import kotlin.compareTo
 import kotlin.math.abs
 import androidx.core.graphics.toColorInt
+import com.out.androidtvremote.ui.frags.settings.RemoteLayoutPreference
 import com.out.androidtvremote.utils.Constant
 import com.out.androidtvremote.utils.CustomQuickApp
+import com.out.androidtvremote.utils.Haptics
 import com.out.androidtvremote.utils.QuickAccessApps
 
 
@@ -63,7 +64,6 @@ class RemoteFragment : Fragment(), View.OnClickListener {
     private val binding get() = _binding!!
 
     private lateinit var sharedPreferences: SharedPreferences
-    private var isHapticEnabled = true
     private var isTouchpadInvertVertical = false
     private val remoteViewModel: RemoteViewModel by viewModels()
 
@@ -73,7 +73,7 @@ class RemoteFragment : Fragment(), View.OnClickListener {
 
     // Added for Preferred Layout Cycle tracking
     private var showingNumpad = false
-    private var defaultLayoutPrefs = "touchpad"
+    private var defaultLayoutPrefs = RemoteLayoutPreference.DEFAULT_LAYOUT
 
     private var tvKeyboard: TvImeKeyboard? = null
     private var keyboardDialog: androidx.appcompat.app.AlertDialog? = null
@@ -100,14 +100,14 @@ class RemoteFragment : Fragment(), View.OnClickListener {
         remoteViewModel.refreshConnection()
         
         // Load preferences
-        isHapticEnabled = sharedPreferences.getBoolean("haptic_feedback", true)
         isTouchpadInvertVertical = sharedPreferences.getBoolean("touchpad_invert_vertical", false)
-        binding.dpad.isHapticEnabled = isHapticEnabled
-        defaultLayoutPrefs = sharedPreferences.getString("default_remote_layout", "touchpad") ?: "touchpad"
+        defaultLayoutPrefs = sharedPreferences.getString(
+            RemoteLayoutPreference.PREF_KEY, RemoteLayoutPreference.DEFAULT_LAYOUT
+        ) ?: RemoteLayoutPreference.DEFAULT_LAYOUT
 
         // Setup the initial layout view correctly
         showingNumpad = false
-        if (defaultLayoutPrefs == "dpad") {
+        if (defaultLayoutPrefs == RemoteLayoutPreference.LAYOUT_DPAD) {
             binding.touchpadCard.visibility = View.GONE
             binding.dpad.visibility = View.VISIBLE
             applyDpadMode(true)
@@ -407,12 +407,7 @@ class RemoteFragment : Fragment(), View.OnClickListener {
     }
 
     private fun performHaptic(view: View) {
-        if (isHapticEnabled) {
-            view.performHapticFeedback(
-                HapticFeedbackConstants.KEYBOARD_TAP,
-                HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING
-            )
-        }
+        Haptics.keyPress(view.context)
     }
 
     private fun checkConnectionAndExecute(action: () -> Unit) {

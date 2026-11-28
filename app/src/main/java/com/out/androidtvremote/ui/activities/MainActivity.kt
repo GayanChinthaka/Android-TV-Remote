@@ -45,6 +45,7 @@ import com.out.androidtvremote.R
 import com.out.androidtvremote.databinding.ActivityMainBinding
 import com.out.androidtvremote.ui.activities.player.CastPlayerActivity
 import com.out.androidtvremote.ui.frags.cast.data.MediaType
+import com.out.androidtvremote.utils.AppUpdater
 import com.out.androidtvremote.utils.Constant
 import com.out.androidtvremote.utils.getAudioImage
 import com.out.androidtvremote.utils.getVideoThumbnail
@@ -293,6 +294,11 @@ class MainActivity : AppCompatActivity(), View.OnClickListener {
             }
         }
 
+        // Offer a new GitHub release, at most once a day (Settings > Updater > Check Automatically).
+        lifecycleScope.launch {
+            val release = AppUpdater.autoCheck(this@MainActivity) ?: return@launch
+            if (!isFinishing) AppUpdater.showUpdateDialog(this@MainActivity, release)
+        }
     }
 
     private fun setupObservers() {

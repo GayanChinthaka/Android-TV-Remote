@@ -48,8 +48,17 @@ object QuickAccessApps {
     const val PREF_CUSTOM_APPS_JSON = "custom_quick_apps_json"
     const val MAX_APPS = 3
 
+    /**
+     * Apps shown until the user changes the list. The third slot is left free.
+     * The IDs are fixed so that a default app can be deleted like any other.
+     */
+    private val DEFAULT_APPS = listOf(
+        CustomQuickApp(id = "default-flow", name = "Flow", link = "com.pokerlanka.flow"),
+        CustomQuickApp(id = "default-dialog-play", name = "Dialog Play", link = "com.dialog.app.atv")
+    )
+
     fun getApps(prefs: SharedPreferences): List<CustomQuickApp> {
-        val jsonStr = prefs.getString(PREF_CUSTOM_APPS_JSON, null) ?: return emptyList()
+        val jsonStr = prefs.getString(PREF_CUSTOM_APPS_JSON, null) ?: return DEFAULT_APPS
         return try {
             val jsonArray = JSONArray(jsonStr)
             val list = mutableListOf<CustomQuickApp>()

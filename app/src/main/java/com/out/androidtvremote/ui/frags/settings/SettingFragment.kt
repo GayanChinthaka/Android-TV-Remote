@@ -1,46 +1,30 @@
 package com.out.androidtvremote.ui.frags.settings
 
-import android.annotation.SuppressLint
-import android.content.Context
-import android.content.Intent
 import android.content.SharedPreferences
-import android.net.Uri
-import android.os.Build
 import android.os.Bundle
-import android.provider.Settings
-import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.EditText
-import android.widget.FrameLayout
-import android.widget.RatingBar
-import android.widget.ImageView
 import android.widget.TextView
-import androidx.core.app.ActivityCompat
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.lifecycle.lifecycleScope
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
-import com.out.androidtvremote.App
-import com.out.androidtvremote.ui.activities.MainActivity
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.out.androidtvremote.App
 import com.out.androidtvremote.BuildConfig
 import com.out.androidtvremote.R
 import com.out.androidtvremote.ui.guide.GuideDialog
-import timber.log.Timber
-import androidx.appcompat.app.AppCompatDelegate
-import androidx.recyclerview.widget.ItemTouchHelper
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.checkbox.MaterialCheckBox
+import com.out.androidtvremote.utils.AppUpdater
 import com.out.androidtvremote.utils.CustomQuickApp
+import com.out.androidtvremote.utils.Haptics
 import com.out.androidtvremote.utils.QuickAccessApps
-
-import androidx.lifecycle.lifecycleScope
+import com.out.androidtvremote.utils.UpdateCheckResult
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.Dispatchers
 
 class SettingsFragment : PreferenceFragmentCompat(),
     SharedPreferences.OnSharedPreferenceChangeListener {
@@ -71,59 +55,12 @@ class SettingsFragment : PreferenceFragmentCompat(),
             true
         }
 
-        // ── Open Source ──────────────────────────────────────────────────────
-        val packageInfo = requireContext().packageManager.getPackageInfo(requireContext().packageName, 0)
-        val versionName = packageInfo.versionName ?: "1.0.1"
-        findPreference<Preference>("app_version")?.summary = versionName
-
-        findPreference<Preference>("github_repo")?.setOnPreferenceClickListener {
-            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/outofcontextapps/androidtvremote"))
-            startActivity(intent)
+        findPreference<Preference>(AppUpdater.PREF_CHECK_FOR_UPDATES)?.setOnPreferenceClickListener { pref ->
+            checkForUpdates(pref)
             true
         }
 
-        findPreference<Preference>("app_license")?.setOnPreferenceClickListener {
-            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/outofcontextapps/androidtvremote/blob/main/LICENSE"))
-            startActivity(intent)
-            true
-        }
-
-        val share: Preference? = findPreference("share")
-        share?.onPreferenceClickListener = Preference.OnPreferenceClickListener {
-            val shareText = """
-🎮 Control your Android TV from your phone.
-
-${getString(R.string.app_name)} turns your phone into a full-featured Android TV remote.
-No setup headaches. No ads. No nonsense.
-
-✅ D-Pad, touchpad & number pad
-✅ Launch apps instantly
-🇮🇳 Made with ❤️ in India
-
-👇 Get it free on Play Store:
-https://play.google.com/store/apps/details?id=${BuildConfig.APPLICATION_ID}
-            """.trimIndent()
-
-            val sharingIntent = Intent(Intent.ACTION_SEND).apply {
-                type = "text/plain"
-                putExtra(Intent.EXTRA_TEXT, shareText)
-                putExtra(Intent.EXTRA_SUBJECT, getString(R.string.share_subject))
-            }
-            startActivity(Intent.createChooser(sharingIntent, getString(R.string.share_using)))
-            true
-        }
-
-        val feedback: Preference? = findPreference("feedback")
-        feedback?.onPreferenceClickListener = Preference.OnPreferenceClickListener {
-            showFeedbackDialog()
-            true
-        }
-
-        val rateUs: Preference? = findPreference("rate_us")
-        rateUs?.onPreferenceClickListener = Preference.OnPreferenceClickListener {
-            showReviewDialog(requireContext())
-            true
-        }
+        findPreference<Preference>("app_version")?.summary = BuildConfig.VERSION_NAME
     }
 
     override fun onResume() {
@@ -137,38 +74,6 @@ https://play.google.com/store/apps/details?id=${BuildConfig.APPLICATION_ID}
         preferenceScreen.sharedPreferences
             ?.unregisterOnSharedPreferenceChangeListener(this)
     }
-
-    private fun showFeedbackDialog() {
-        val editText = EditText(requireContext()).apply {
-            hint = "Enter your feedback here..."
-            minLines = 3
-        }
-        val container = FrameLayout(requireContext())
-        val params = FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.MATCH_PARENT,
-            FrameLayout.LayoutParams.WRAP_CONTENT
-        ).apply {
-            val margin = resources.getDimensionPixelSize(com.google.android.material.R.dimen.m3_card_elevated_disabled_z)
-            marginStart = margin
-            marginEnd = margin
-            topMargin = margin
-        }
-        container.addView(editText, params)
-
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Send Feedback")
-            .setView(container)
-            .setPositiveButton("Send") { _, _ ->
-                val feedbackText = editText.text.toString()
-                if (feedbackText.isNotBlank()) {
-                    openEmailFeedback(requireContext(), feedbackText)
-                }
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
-    }
-
-
 
     private fun showQuickAccessDialog() {
         val prefs = preferenceManager.sharedPreferences ?: return
@@ -259,112 +164,10 @@ https://play.google.com/store/apps/details?id=${BuildConfig.APPLICATION_ID}
         dialog.show()
     }
 
-    @SuppressLint("UseCompatLoadingForDrawables")
-    private fun showReviewDialog(context: Context) {
-        val customAlertDialogView = LayoutInflater.from(context)
-            .inflate(R.layout.dialog_review, null, false)
-
-        MaterialAlertDialogBuilder(context)
-            .setView(customAlertDialogView)
-            .setPositiveButton("Submit") { dialog, _ ->
-                val ratingBar = customAlertDialogView.findViewById<RatingBar>(R.id.ratingBar)
-                val rating = ratingBar.rating
-                if (rating >= 4) {
-                    openPlayStoreForReview(context)
-                } else {
-                    openEmailFeedback(context, "Rating: $rating stars")
-                }
-                dialog.dismiss()
-            }
-            .setNegativeButton("Later") { dialog, _ -> dialog.dismiss() }
-            .setCancelable(false)
-            .show()
-    }
-
-    private fun getDeviceName(): String {
-        val manufacturer = Build.MANUFACTURER
-        val model = Build.MODEL
-        return if (model.startsWith(manufacturer)) {
-            model.capitalize()
-        } else {
-            "$manufacturer $model".capitalize()
-        }
-    }
-
-    private fun openPlayStoreForReview(context: Context) {
-        val packageName = context.packageName
-        try {
-            context.startActivity(
-                Intent(
-                    Intent.ACTION_VIEW,
-                    Uri.parse("market://details?id=$packageName")
-                )
-            )
-        } catch (e: android.content.ActivityNotFoundException) {
-            context.startActivity(
-                Intent(
-                    Intent.ACTION_VIEW,
-                    Uri.parse("https://play.google.com/store/apps/details?id=$packageName")
-                )
-            )
-        }
-    }
-
-    private fun openEmailFeedback(context: Context, extraText: String = "") {
-        val deviceInfo = "Device: ${Build.MODEL}\n" +
-                "Android Version: ${Build.VERSION.RELEASE}\n" +
-                "Manufacturer: ${Build.MANUFACTURER}\n" +
-                "Model: ${Build.MODEL}\n" +
-                "Device ID: ${
-                    Settings.Secure.getString(
-                        context.contentResolver,
-                        Settings.Secure.ANDROID_ID
-                    )
-                }\n"
-
-        val subject = "Feedback on ${getString(R.string.app_name)}"
-        val body = "Dear Developer,\n\n" +
-                "I would like to provide feedback on the application.\n\n" +
-                (if (extraText.isNotEmpty()) "Feedback: $extraText\n\n" else "") +
-                "$deviceInfo"
-
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "message/rfc822"
-            putExtra(Intent.EXTRA_EMAIL, arrayOf("helpoutofcontext@outlook.com"))
-            putExtra(Intent.EXTRA_SUBJECT, subject)
-            putExtra(Intent.EXTRA_TEXT, body)
-
-            val gmailPackage = "com.google.android.gm"
-            val pm = context.packageManager
-            val gmailIntent = pm.getLaunchIntentForPackage(gmailPackage)
-            if (gmailIntent != null) {
-                setPackage(gmailPackage)
-            }
-        }
-
-        try {
-            startActivity(Intent.createChooser(intent, "Choose an Email client :"))
-        } catch (e: Exception) {
-            Timber.e(e, "Failed to send email")
-        }
-    }
-
-    private fun hotReloadActivity(sharedPreferences: SharedPreferences) {
-        sharedPreferences.edit().putBoolean("refreshed", true).apply()
-        ActivityCompat.recreate(requireActivity())
-    }
-
     override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) {
         when (key) {
-            "haptic_feedback" -> {
-                val isEnabled = sharedPreferences?.getBoolean("haptic_feedback", true) ?: true
-                if (isEnabled) {
-                    view?.performHapticFeedback(
-                        HapticFeedbackConstants.KEYBOARD_TAP,
-                        HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING
-                    )
-                }
-            }
+            // Vibrates only when the setting was just turned on, so the user feels it.
+            Haptics.PREF_HAPTIC_FEEDBACK -> context?.let { Haptics.keyPress(it) }
             "local_media_server" -> {
                 val isEnabled = sharedPreferences?.getBoolean("local_media_server", true) ?: true
                 val app = requireActivity().application as App
@@ -381,6 +184,24 @@ https://play.google.com/store/apps/details?id=${BuildConfig.APPLICATION_ID}
                     "dark" -> AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)
                     else -> AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
                 }
+            }
+        }
+    }
+
+    private fun checkForUpdates(pref: Preference) {
+        pref.isEnabled = false
+        pref.summary = "Checking…"
+        viewLifecycleOwner.lifecycleScope.launch {
+            val result = AppUpdater.check()
+            pref.isEnabled = true
+            pref.summary = when (result) {
+                is UpdateCheckResult.UpdateAvailable -> {
+                    AppUpdater.showUpdateDialog(requireContext(), result.release)
+                    "Version ${result.release.version} is available"
+                }
+                UpdateCheckResult.UpToDate -> "You have the latest version"
+                UpdateCheckResult.NoRelease -> "No release is published yet"
+                is UpdateCheckResult.Failed -> "Could not check for updates. Check your internet connection and try again."
             }
         }
     }

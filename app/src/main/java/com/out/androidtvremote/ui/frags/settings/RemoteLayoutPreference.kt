@@ -10,6 +10,13 @@ import com.out.androidtvremote.R
 
 class RemoteLayoutPreference(context: Context, attrs: AttributeSet?) : Preference(context, attrs) {
 
+    companion object {
+        const val PREF_KEY = "default_remote_layout"
+        const val LAYOUT_TOUCHPAD = "touchpad"
+        const val LAYOUT_DPAD = "dpad"
+        const val DEFAULT_LAYOUT = LAYOUT_DPAD
+    }
+
     init {
         // Title only — summary set in onAttached() once sharedPreferences is available
         title = "Default Remote Layout"
@@ -26,11 +33,11 @@ class RemoteLayoutPreference(context: Context, attrs: AttributeSet?) : Preferenc
     }
 
     override fun onClick() {
-        val currentLayout = sharedPreferences?.getString(key, "touchpad") ?: "touchpad"
+        val currentLayout = getSavedLayout()
         val dialogView = LayoutInflater.from(context).inflate(R.layout.dialog_remote_layout, null)
         val toggleGroup = dialogView.findViewById<MaterialButtonToggleGroup>(R.id.remoteLayoutToggleGroup)
 
-        val checkedId = if (currentLayout == "touchpad") R.id.btnLayoutTouchpad else R.id.btnLayoutDPad
+        val checkedId = if (currentLayout == LAYOUT_TOUCHPAD) R.id.btnLayoutTouchpad else R.id.btnLayoutDPad
         toggleGroup.check(checkedId)
 
         val dialog = MaterialAlertDialogBuilder(context)
@@ -38,8 +45,8 @@ class RemoteLayoutPreference(context: Context, attrs: AttributeSet?) : Preferenc
             .setMessage("Choose the default pad for controlling the TV")
             .setView(dialogView)
             .setPositiveButton("Apply") { _, _ ->
-                val newLayout = if (toggleGroup.checkedButtonId == R.id.btnLayoutTouchpad) "touchpad" else "dpad"
-                if (sharedPreferences?.getString(key, "touchpad") != newLayout) {
+                val newLayout = if (toggleGroup.checkedButtonId == R.id.btnLayoutTouchpad) LAYOUT_TOUCHPAD else LAYOUT_DPAD
+                if (getSavedLayout() != newLayout) {
                     sharedPreferences?.edit()?.putString(key, newLayout)?.apply()
                     summary = getLayoutSummary()
                     notifyChanged()
@@ -51,8 +58,9 @@ class RemoteLayoutPreference(context: Context, attrs: AttributeSet?) : Preferenc
         dialog.show()
     }
 
-    private fun getLayoutSummary(): String {
-        val layout = sharedPreferences?.getString(key, "touchpad") ?: "touchpad"
-        return if (layout == "touchpad") "Touchpad" else "D-Pad"
-    }
+    private fun getSavedLayout(): String =
+        sharedPreferences?.getString(key, DEFAULT_LAYOUT) ?: DEFAULT_LAYOUT
+
+    private fun getLayoutSummary(): String =
+        if (getSavedLayout() == LAYOUT_TOUCHPAD) "Touchpad" else "D-Pad"
 }

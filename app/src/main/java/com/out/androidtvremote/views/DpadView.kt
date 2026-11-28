@@ -6,7 +6,6 @@ import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.*
 import android.util.AttributeSet
-import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.view.animation.AccelerateDecelerateInterpolator
@@ -39,7 +38,6 @@ class DpadView @JvmOverloads constructor(
     }
 
     var listener: DpadListener? = null
-    var isHapticEnabled: Boolean = true
 
     // ── Colors ───────────────────────────────────────────────────────────────
     private var colorSurface = Color.parseColor("#1C1B1F")
@@ -349,9 +347,6 @@ class DpadView @JvmOverloads constructor(
             MotionEvent.ACTION_DOWN -> {
                 pressedZone = zone
                 animatePress(zone, true)
-                if (zone != Zone.NONE && isHapticEnabled) {
-                    performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                }
             }
             MotionEvent.ACTION_MOVE -> {
                 if (zone != pressedZone) {

@@ -20,21 +20,24 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    // Release signing reads STORE_PASSWORD, STORE_ALIAS and KEY_PASSWORD from local.properties (git-ignored).
-    // Without them, release builds are unsigned.
+    // Release signing reads STORE_PASSWORD, STORE_ALIAS and KEY_PASSWORD from local.properties (git-ignored),
+    // or from environment variables with the same names (GitHub Actions). Without them, release builds are unsigned.
     val localProps = Properties().apply {
         val f = rootProject.file("local.properties")
         if (f.exists()) f.inputStream().use { load(it) }
     }
+    fun signingValue(name: String): String? =
+        localProps.getProperty(name)?.takeIf { it.isNotBlank() }
+            ?: System.getenv(name)?.takeIf { it.isNotBlank() }
     val releaseKeystore = rootProject.file("app/keystore/release.keystore")
 
     signingConfigs {
-        if (releaseKeystore.exists() && localProps.getProperty("STORE_PASSWORD") != null) {
+        if (releaseKeystore.exists() && signingValue("STORE_PASSWORD") != null) {
             create("release") {
                 storeFile = releaseKeystore
-                storePassword = localProps.getProperty("STORE_PASSWORD")
-                keyAlias = localProps.getProperty("STORE_ALIAS")
-                keyPassword = localProps.getProperty("KEY_PASSWORD")
+                storePassword = signingValue("STORE_PASSWORD")
+                keyAlias = signingValue("STORE_ALIAS")
+                keyPassword = signingValue("KEY_PASSWORD")
             }
         }
     }
