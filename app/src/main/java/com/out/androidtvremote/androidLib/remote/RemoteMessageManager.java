@@ -17,7 +17,7 @@ public class RemoteMessageManager extends MessageManager {
                         .setUnknown1(unknown1)
                         .setUnknown2(unknown2)
                         .setPackageName("androidtv-remote")
-                        .setAppVersion("1.0.0")
+                        .setAppVersion(com.out.androidtvremote.BuildConfig.VERSION_NAME)
                         .build())
                 .build();
 

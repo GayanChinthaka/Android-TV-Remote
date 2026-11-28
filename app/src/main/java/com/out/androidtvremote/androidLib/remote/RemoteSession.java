@@ -159,7 +159,7 @@ public class RemoteSession {
             }
 
             outputStream.write(mMessageManager.createRemoteConfigure(
-                    622, "ROG Strix G531GT_G531GT", "ASUSTeK COMPUTER INC.", 1, "1"));
+                    622, android.os.Build.MODEL, android.os.Build.MANUFACTURER, 1, "1"));
             outputStream.flush();
 
             Remotemessage.RemoteMessage msg2 = mMessageQueue.poll(4000, TimeUnit.MILLISECONDS);
