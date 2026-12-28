@@ -37,12 +37,6 @@
             app:summary="Haptic feedback when pressing buttons"
             app:defaultValue="true" />
 
-        <androidx.preference.Preference
-            app:key="quick_access_apps"
-            app:iconSpaceReserved="false"
-            app:title="Quick Access Apps"
-            app:summary="Configure up to 3 custom quick apps for your remote control" />
-
     </androidx.preference.PreferenceCategory>
     <!-- Connection -->
     <androidx.preference.PreferenceCategory
